@@ -1,0 +1,40 @@
+// Registers a fresh Individual user on SIT and opens "Complete Your Profile".
+const { chromium } = require('@playwright/test');
+const fs = require('fs'); const path = require('path');
+const BASE = 'https://sit.bhaskardev.in'; const OTP = '448844'; const PW = 'Qa@Test2026x';
+const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const browser = await chromium.launch({ headless: true });
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const page = await ctx.newPage();
+  const ts = Date.now();
+  const email = `qa.tbo.${ts}@example.com`;
+  let phone = '9' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0');
+  await page.goto(BASE + '/register'); await page.waitForLoadState('networkidle');
+  const f = page.locator('form');
+  await f.locator('input').nth(0).fill('Ravi');
+  await f.locator('input[autocomplete="family-name"]').fill('TBOTest');
+  await f.locator('input[type="email"]').fill(email);
+  await f.getByRole('button', { name: 'Verify' }).first().click();
+  const otp = async () => { const d = f.locator('input[autocomplete="one-time-code"]'); await d.first().waitFor(); for (let i=0;i<6;i++) await d.nth(i).fill(OTP[i]); await page.waitForTimeout(2500); };
+  await otp();
+  await f.locator('input[type="tel"]').fill(phone);
+  const r = await Promise.all([page.waitForResponse(r => r.url().includes('/registration/mobile/otp')), f.getByRole('button', { name: 'Verify' }).last().click()]).then(a=>a[0]);
+  if (r.status() === 409) { phone = '8' + phone.slice(1); await f.locator('input[type="tel"]').fill(phone); await f.getByRole('button', { name: 'Verify' }).last().click(); }
+  await otp();
+  await f.locator('input[autocomplete="new-password"]').nth(0).fill(PW);
+  await f.locator('input[autocomplete="new-password"]').nth(1).fill(PW);
+  await f.locator('input[type="checkbox"]').check({ force: true });
+  await page.getByRole('button', { name: /Create Your BHASKAR Account/ }).click();
+  await page.getByText(/BHASKAR ID\s*:/).waitFor({ timeout: 20000 });
+  const id = (await page.getByText(/BHASKAR ID\s*:/).innerText()).replace(/\s+/g,' ');
+  await page.screenshot({ path: path.join(OUT, '01_created.png') });
+  fs.writeFileSync(path.join(__dirname, 'user.json'), JSON.stringify({ email, phone, id, password: PW }, null, 2));
+  console.log('CREATED', email, phone, id);
+  await page.getByRole('button', { name: /Complete Your Profile/ }).click();
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(3000);
+  await page.screenshot({ path: path.join(OUT, '02_after_complete.png'), fullPage: true });
+  console.log('URL', page.url()); console.log((await page.locator('body').innerText()).slice(0, 3000));
+  await ctx.storageState({ path: path.join(__dirname, 'state.json') });
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

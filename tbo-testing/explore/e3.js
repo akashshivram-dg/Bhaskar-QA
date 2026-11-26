@@ -1,0 +1,22 @@
+const { open, dump } = require('./step');
+(async () => {
+  const { browser, ctx, page } = await open();
+  await page.goto('https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner');
+  await page.waitForLoadState('networkidle');
+  await page.locator('#_r_3_').selectOption('1990');
+  await page.locator('#_r_4_').selectOption({ label: 'Male' });
+  await page.locator('#_r_6_').fill('110001');
+  await page.waitForTimeout(3000);
+  await page.locator('#_r_8_').selectOption({ label: 'New Delhi' });
+  await page.locator('#_r_9_').fill('ABCPK1234L');
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await dump(page, '05_contact_filled');
+  page.on('response', async r => { if (r.request().method() !== 'GET' && r.url().includes('/api/')) console.log('RESP', r.request().method(), r.status(), r.url(), (await r.text().catch(()=>'')).slice(0,400)); });
+  await page.getByRole('button', { name: /Save & Continue/ }).click();
+  await page.waitForTimeout(6000);
+  console.log('TOASTS', await page.locator('[role=alert],[role=status],.Toastify,[data-sonner-toast]').allInnerTexts());
+  await page.waitForTimeout(3000);
+  await dump(page, '06_persona_details');
+  await ctx.storageState({ path: require('path').join(__dirname, 'state.json') });
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,23 @@
+{
+  "name": "identity-address-playwright",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright (JavaScript) project that uses the extracted identity-document address data",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0"
+  },
+  "main": "student_form.js",
+  "directories": {
+    "test": "tests"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
