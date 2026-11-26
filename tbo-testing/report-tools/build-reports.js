@@ -10,6 +10,11 @@ const RES = path.join(ROOT, 'results');
 const OUTDIR = path.join(ROOT, 'deliverables');
 fs.mkdirSync(OUTDIR, { recursive: true });
 
+// Requirement references per test case, taken from BRD.docx (see requirement-map.js)
+const REQ = require('./requirement-map.js');
+const LLD = 'No LLD in BRD';
+const ref = (t) => REQ[t.id] || {};
+
 const rows = fs.readFileSync(path.join(RES, 'results.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const byId = new Map(rows.map((r) => [r.id, r]));
 const order = (id) => (id.startsWith('TC_TBO') ? 0 : 1);
@@ -87,10 +92,10 @@ async function buildTestCases() {
   ws.columns = cols.map(([header, width]) => ({ header, width }));
   for (const t of tcs) {
     const r = ws.addRow([
-      t.id, modOf(t), t.area, journey(t.area), t.title, t.pre, t.data, steps(t.steps), t.expected, prioMap[t.priority] || t.priority,
-      t.type, personaOf(t), screen(t.area), 'TBD', 'TBD', 'TBD', 'TBD', 'New', '-',
+      t.id, modOf(t), t.area, (ref(t).j ? ref(t).j + ' · ' : '') + journey(t.area), t.title, t.pre, t.data, steps(t.steps), t.expected, prioMap[t.priority] || t.priority,
+      t.type, personaOf(t), screen(t.area), ref(t).rfp || 'Not in BRD', ref(t).srs || 'Not in BRD', LLD, ref(t).dec || 'None specific', 'New', '-',
       t.actual, t.status, t.defectId || '', t.status === 'Fail' ? t.severity : '', 'Playwright automation', day(t.executedAt),
-      [t.remarks, 'Evidence: ' + t.screenshot].filter(Boolean).join('\n'),
+      [t.remarks, ref(t).note && 'BRD: ' + ref(t).note.replace(/^BRD:?\s*/, ''), 'Evidence: ' + t.screenshot].filter(Boolean).join('\n'),
     ]);
     const st = r.getCell(21);
     st.font = { bold: true, color: { argb: t.status === 'Pass' ? 'FF006100' : 'FF9C0006' } };
@@ -118,7 +123,10 @@ async function buildTestCases() {
   add('Failed', tcs.length - pass);
   add('Pass %', ((pass / tcs.length) * 100).toFixed(1) + '%');
   add('Defects logged', bugs.length + '  (see TBO_Bug_Report.xlsx)');
-  add('RFP / SRS / LLD / Decision Ref', 'Marked "TBD" – reference documents not provided; map before sign-off.');
+  add('RFP / SRS / LLD / Decision Ref', 'Filled from BRD.docx (IDR R1 requirement pages, read 26 Nov 2026). '
+    + 'RFP Ref = RFP section and page cited in the BRD. SRS v0.9 Ref = SRS IDs where the BRD cites them (FR-EUP-015, FR-EUP-017 for the Home dashboard), '
+    + 'then the RTM requirement IDs, the form spec ID (IDR-Fnnn) and the BRD business rule (BR-nn-nn). LLD Ref = no LLD in the BRD. '
+    + 'Decision Ref = decision ID or dated decision from the BRD, "None specific" when no decision applies directly. Journey Mapping starts with the journey / sub-journey IDs.');
   s.addRow([]);
   s.addRow(['Functional Area', 'Total / Pass / Fail']);
   const areas = [...new Set(tcs.map((t) => t.area))];
@@ -127,7 +135,9 @@ async function buildTestCases() {
     s.addRow([a, `${x.length} / ${x.filter((t) => t.status === 'Pass').length} / ${x.filter((t) => t.status === 'Fail').length}`]);
   }
   styleHeader(s); borderAll(s);
-  await wb.xlsx.writeFile(path.join(OUTDIR, 'TBO_Test_Cases.xlsx'));
+  const target = path.join(OUTDIR, 'TBO_Test_Cases.xlsx');
+  try { await wb.xlsx.writeFile(target); }
+  catch (e) { if (e.code !== 'EBUSY') throw e; const alt = target.replace(/\.xlsx$/, '_v2.xlsx'); await wb.xlsx.writeFile(alt); console.log('Test case sheet is open in Excel – written to', path.basename(alt)); }
 }
 
 async function buildBugs() {
@@ -145,7 +155,8 @@ async function buildBugs() {
       t.defectId, t.id, modOf(t), t.area, screen(t.area), t.bugTitle || t.title,
       `While testing "${t.title}" on the TBO onboarding flow, the application did not behave as expected.`,
       [`Pre-condition: ${t.pre}`, steps(t.steps)].join('\n'), t.data, t.expected, t.actual, t.severity, prioMap[t.priority] || t.priority, 'New',
-      ENV, 'Chromium (Playwright)', /Persona Selection|Contact Card/.test(t.area) ? (freshUser ? freshUser.id + ' / ' + freshUser.email : '') : (s4User ? s4User.id + ' / ' + s4User.email : ''), t.screenshot, 'Playwright automation', day(t.executedAt), '', t.remarks || '',
+      ENV, 'Chromium (Playwright)', /Persona Selection|Contact Card/.test(t.area) ? (freshUser ? freshUser.id + ' / ' + freshUser.email : '') : (s4User ? s4User.id + ' / ' + s4User.email : ''), t.screenshot, 'Playwright automation', day(t.executedAt), '',
+      [ref(t).j && `Requirement: ${ref(t).j} · ${ref(t).srs}`, ref(t).note && 'BRD: ' + ref(t).note.replace(/^BRD:?\s*/, ''), t.remarks].filter(Boolean).join('\n'),
     ]);
     r.getCell(1).font = { bold: true, color: { argb: RED } };
     const sevColor = { Critical: 'FFC00000', Major: 'FFFF0000', Minor: 'FFFFC000', Trivial: 'FF92D050' }[t.severity] || 'FFFFC000';

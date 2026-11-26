@@ -20,3 +20,6 @@ tbo-testing/explore/dup-state.json
 tbo-testing/explore/user.json
 tbo-testing/results/*user*.json
 **/.auth*.json
+
+# Office lock files (created while a document is open)
+~$*
