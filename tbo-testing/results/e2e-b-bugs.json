@@ -1,0 +1,194 @@
+{
+  "TC_E2E_PER_142": {
+    "bugTitle": "Persona Details Submit fails with HTTP 400 for every valid form: new business PIN / State / District fields are rejected by the server",
+    "severity": "Critical",
+    "bugDescription": "The Persona Details page (Onboard as Traditional Business Owner) now has the fields \"Pin code of the business\", \"State of the business *\" and \"District of the business *\". State and District are mandatory, so every user must fill them. When the form is submitted the browser sends PUT /api/v1/me/personas/TradBizOwner with profile.roleDetails.pincode, stateCode and districtCode and the server answers 400 VALIDATION_FAILED: \"profile.roleDetails.pincode / stateCode / districtCode is not a field of this form\". The front end and the TBO form template are out of step. Because the fields cannot be left empty there is no workaround: no Traditional Business Owner can finish onboarding. The profile picture upload (201) and the persona draft (POST /me/personas 201) succeed, the persona stays draft with 0% completion (database check), and nothing is published.",
+    "impact": "Every new Traditional Business Owner is blocked at the last onboarding step; the persona is never published, so the BRD flow (UJ-IDR-07, BR-07-10 auto-verification) cannot be completed. Users who published before the new fields were added are not affected.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in as an Individual user who chose Traditional Business Owner and saved the Contact Card.",
+      "Open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Professional Headline: Owner of a family-run retail business in Delhi; Brief Introduction: I run an MSME-registered retail and trading business with 12 years of experience in FMCG distribution.",
+      "Primary sector: Retail; Are you a professional?: Yes, Total years of Experience: 12 Years; stakeholder type: Startups; Address line 1: 12, Connaught Place.",
+      "Name of business: Ravi Traders; Country of headquarter: India; Pin code of the business: 110001 (State fills as Delhi); District of the business: New Delhi; Current role: Proprietor.",
+      "Click \"Submit\".",
+      "Result: PUT /api/v1/me/personas/TradBizOwner returns 400 \"The request has invalid fields\" (roleDetails.pincode, stateCode, districtCode \"is not a field of this form\"); the page stays on Step 4 and nothing is saved."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_147": {
+    "bugTitle": "Persona Details Submit failure is silent: no error message after the server rejects the form (HTTP 400)",
+    "severity": "Major",
+    "bugDescription": "When the save request fails (HTTP 400 VALIDATION_FAILED on PUT /api/v1/me/personas/TradBizOwner) the page shows no toast, no field message and no banner. The form simply stays as it is. The user cannot tell whether the click worked, whether to retry or whom to contact. The error response even names the failing fields, so a message could be shown. The same silent behaviour hides the blocking defect in TC_E2E_PER_142.",
+    "impact": "Any user whose Persona Details save is refused is left with an unresponsive Submit button and will retry or abandon onboarding; support cannot see the cause from the user's report.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in as an Individual user with persona Traditional Business Owner and open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Fill every mandatory field with valid data (headline, introduction, Retail, professional Yes 12 years, stakeholder Startups, Address line 1, Name of business Ravi Traders, India, PIN 110001, District New Delhi, role Proprietor).",
+      "Click \"Submit\".",
+      "Result: the server answers 400 (see TC_E2E_PER_142) but no message of any kind appears; the screen is unchanged."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_143": {
+    "bugTitle": "Persona Details not saved after Submit: reopening Step 4 shows an empty form (consequence of the 400 on Submit)",
+    "severity": "Major",
+    "bugDescription": "After the Submit of TC_E2E_PER_142 the Step 4 page is reopened and the headline and business name are empty. This is a direct result of the rejected save: the persona remains a draft with 0% completion in the database, so none of the entered data is kept. Recorded as a separate case so that the 'values kept after publish' requirement is tracked; it will pass once the Submit defect is fixed.",
+    "impact": "All data typed on Step 4 is lost when the user leaves the page after a failed Submit.",
+    "reproSteps": [
+      "Perform the steps of TC_E2E_PER_142 and click \"Submit\".",
+      "Open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner again.",
+      "Result: Professional Headline and Name of business are empty; the database shows the persona as draft, completion 0%."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_072": {
+    "bugTitle": "Contact Card page is empty after reload although the Contact Card is saved (GET /me/contact-card returns the values)",
+    "severity": "Major",
+    "bugDescription": "For a user whose Contact Card is already saved (database: status submitted, year of birth 1985, PIN 400001, PAN set), opening https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner directly, or reloading the page with F5, shows Year of Birth, Gender, PAN, Pin Code, State, District and the About fields empty. The API call GET /api/v1/me/contact-card returns all the saved values (200), so the page loads the data but does not put it into the form. The values do appear when the user comes through Step 4 > Back. It breaks \"values kept when the step is reopened\" and invites the user to overwrite the saved data (the PAN, for example, cannot be changed after it is saved - BR-07-07).",
+    "impact": "Returning users who refresh or resume onboarding from a bookmark see an empty Contact Card and may re-enter or conflict with the saved data.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in as a user with a saved Contact Card (YOB 1985, PIN 400001).",
+      "Open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner and click \"Back\" - Step 3 shows the saved values.",
+      "Press F5 to reload https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner.",
+      "Result: Year of Birth, Gender, PAN, Pin Code, State, District are empty although GET /api/v1/me/contact-card returns them."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_081": {
+    "bugTitle": "Persona Details asks again for headline, introduction, sector, stakeholder, address and picture already given on the Contact Card step",
+    "severity": "Major",
+    "bugDescription": "BRD UJ-IDR-07 says the user \"gives Contact Card and common details once, then persona form\". SIT Step 3 (Contact Card) already collects Professional Headline, Brief Introduction, Are you a professional, Primary sector, stakeholders, address lines and profile picture, and saves them. Step 4 then asks for the same fields again and opens empty, so the user types everything twice. The forms catalogue lists 7 fields for IDR-F018 (TBO) while Step 4 shows about 20.",
+    "impact": "Duplicate data entry for every onboarding user and a risk that the two copies differ. Needs a BA decision on which step owns which field.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in as an Individual user with persona Traditional Business Owner.",
+      "Open https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner, fill the Contact Card including headline \"Owner of a family-run retail business in Delhi\", introduction, sector Retail, stakeholder Startups, Address line 1, and click \"Save & Continue\".",
+      "Step 4 opens (https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner).",
+      "Result: Professional Headline, Brief Introduction, Primary sector, stakeholder type and Address line 1 are asked again and are empty."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_042": {
+    "bugTitle": "Contact Card: \"Is this your primary Email ID for all communication?\" is marked mandatory (*) but the form saves without an answer",
+    "severity": "Minor",
+    "bugDescription": "The question carries a red asterisk, but a Contact Card with every other field valid and this question unanswered is sent to the server (PUT /api/v1/me/contact-card) with no message. Either the asterisk is wrong or the validation is missing. The BRD does not say whether the question is mandatory.",
+    "impact": "Misleading form; the user cannot tell whether an answer is needed, and the saved value is unknown.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner.",
+      "Enter Year of Birth 1985, Gender Female, PAN with 4th letter P, Pin Code 400001, District Mumbai, Address line 1 12, Connaught Place, headline, introduction, professional Yes 12 Years, sector Retail, stakeholder Startups.",
+      "Do not click Yes or No for \"Is this your primary Email ID for all communication?\".",
+      "Click \"Save & Continue\".",
+      "Result: no message; the save request is sent."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_047": {
+    "bugTitle": "Contact Card: after an invalid Pin Code (000000) the State from the previous PIN stays selected",
+    "severity": "Minor",
+    "bugDescription": "Enter 400001 (State becomes Maharashtra, District list loads), then replace the PIN with 000000. The PIN message appears, but State remains Maharashtra (now editable) and the District list is not cleared. The State and District no longer belong to the PIN shown. BRD RTM-0687 says child lists must follow the parent value.",
+    "impact": "A user could save a State/District that does not match the PIN if the PIN is later corrected to a different region, giving wrong address data.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner.",
+      "Enter Pin Code 400001 - State shows Maharashtra and the District list loads.",
+      "Replace the Pin Code with 000000.",
+      "Result: message \"Pin code must be exactly 6 digits and cannot start with 0\", but State still shows Maharashtra and District still lists Mumbai / Raigarh(MH)."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_073": {
+    "bugTitle": "Contact Card: PIN not found (999999) gives no message; State just becomes editable",
+    "severity": "Minor",
+    "bugDescription": "For PIN 999999 the API returns 404 \"Pin code not found. Choose the state and district.\" but nothing is shown on the page; only the State dropdown becomes selectable and District says \"Select the state first\". The user is not told why.",
+    "impact": "Users may think the form is broken or may not understand that they have to choose State and District manually.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/basic-information?role=TradBizOwner.",
+      "Enter Pin Code 999999.",
+      "Result: GET /api/v1/reference/pincodes/999999 returns 404 with the text above; no message is displayed."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_013": {
+    "bugTitle": "Choose Persona: Student card shows the same description as Explorer",
+    "severity": "Minor",
+    "bugDescription": "Hovering Explorer and Student shows the identical text \"An Indian individual, above the age of 18, aspiring to be engaged in a business activity working towards innovation or scalability.\" The Student text does not describe a student.",
+    "impact": "Users cannot tell the two personas apart and may pick the wrong one.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/account-type.",
+      "Hover the \"Explorer\" card and read the description; hover the \"Student\" card.",
+      "Result: both cards show the same description."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_019": {
+    "bugTitle": "Choose Persona (Step 2) has no Logout button, although Steps 3 and 4 have one",
+    "severity": "Minor",
+    "bugDescription": "BRD UJ-IDR-07 main flow 1 says steps 1-2-3 carry \"Do it later\" and \"Log out\". SIT Step 2 shows only \"Do it later\" and \"Save & Continue\"; Logout appears on Step 3 and Step 4.",
+    "impact": "On a shared computer a user on Step 2 cannot sign out from the page.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/account-type.",
+      "Look for a Logout button.",
+      "Result: none on the page (it exists on /register/basic-information and /register/complete-profile)."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_127": {
+    "bugTitle": "Profile picture: non-square image shows the generic text \"The request has invalid fields.\" before the real reason",
+    "severity": "Minor",
+    "bugDescription": "Uploading a valid PNG that is not square shows a toast \"The request has invalid fields. • File must be a square image\". The help text next to the field says only \"JPG, PNG · max 5 MB\", so the square rule is not told up front, and the generic server wording confuses the user.",
+    "impact": "Users upload a picture, get a technical message and do not know how to fix it.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Click \"Choose File\" and pick a 1366 x 900 PNG (under 5 MB).",
+      "Result: message \"The request has invalid fields.\" with \"File must be a square image\"; the help text never mentions the square rule."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_129": {
+    "bugTitle": "Persona Details: Name of business accepts only special characters (@@@###$$$)",
+    "severity": "Minor",
+    "bugDescription": "With every other field valid, Name of business = @@@###$$$ is accepted and the save request is sent. No character rule is applied (the BRD gives none, so this needs a decision; at least letters or digits should be required).",
+    "impact": "Meaningless business names reach the public profile.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Fill all mandatory fields with valid data, but enter @@@###$$$ as Name of business.",
+      "Click \"Submit\".",
+      "Result: no validation message; the save request is sent."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_130": {
+    "bugTitle": "Persona Details: Name of business has no maximum length (300 characters accepted)",
+    "severity": "Minor",
+    "bugDescription": "Typing 300 characters into Name of business keeps all 300. The other text fields on the form have limits (headline 250, introduction 1000, address 150, links 500).",
+    "impact": "Very long names can break the public profile layout or fail at the server.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Type 300 letters N into Name of business.",
+      "Result: all 300 characters stay in the field."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_133": {
+    "bugTitle": "Persona Details: \"Pin code of the business\" accepts 000000 without a message",
+    "severity": "Minor",
+    "bugDescription": "The Contact Card Pin Code field rejects 000000 (\"Pin code must be exactly 6 digits and cannot start with 0\"), but the business PIN on Persona Details shows no message for 000000 and keeps the State chosen from the previous PIN.",
+    "impact": "Inconsistent validation; wrong business location data can be saved.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Enter 110001 in Pin code of the business (State fills as Delhi).",
+      "Replace it with 000000.",
+      "Result: no message; State of the business still shows Delhi."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  },
+  "TC_E2E_PER_134": {
+    "bugTitle": "Persona Details: five-digit \"Pin code of the business\" (12345) is accepted without a message",
+    "severity": "Minor",
+    "bugDescription": "A five-digit business PIN shows no \"6 digits\" message, unlike the Contact Card PIN. Same root cause as TC_E2E_PER_133.",
+    "impact": "Invalid PINs can be saved on the business profile.",
+    "reproSteps": [
+      "Log in at https://sit.bhaskardev.in and open https://sit.bhaskardev.in/register/complete-profile?role=TradBizOwner.",
+      "Enter 12345 in Pin code of the business and leave the field.",
+      "Result: no validation message."
+    ],
+    "testUser": "qa.tbo.1795603990585@example.com / IN-1126-0001CL"
+  }
+}

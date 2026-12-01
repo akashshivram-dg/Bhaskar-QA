@@ -1,0 +1,267 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "BHASKAR: E2E – all five pages",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "e2e"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "BHASKAR: Registration page",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "registration"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Login page",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "login"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Persona Selection",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "persona"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Dashboard and Profile",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "dashboard"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Run test cases by ID",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "test",
+        "${input:tcIds}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Watch test cases in the browser",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "test",
+        "${input:tcIds}",
+        "--watch"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: TBO + Individual Investor suite",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "tbo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Organisation suite",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "org"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: One user with all personas",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "allpersonas"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Rebuild all reports",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "reports"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Open today's report folder",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "today"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Open the browser report",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "open"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "tcIds",
+      "type": "promptString",
+      "description": "Test case IDs separated by spaces, e.g. TC_E2E_LOG_001 TC_E2E_REG_028",
+      "default": "TC_E2E_LOG_001"
+    }
+  ]
+}

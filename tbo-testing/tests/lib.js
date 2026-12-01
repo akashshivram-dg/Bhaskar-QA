@@ -108,6 +108,12 @@ async function highlight(page, locators, label, pass) {
         d.appendChild(t);
       }
       document.body.appendChild(d);
+      // keep the label inside the window: move it left when it would run past the right edge
+      const lab = d.firstChild;
+      if (lab) {
+        const over = lab.getBoundingClientRect().right - (document.documentElement.clientWidth - 6);
+        if (over > 0) lab.style.left = `${-4 - over}px`;
+      }
     }, { box, label, pass });
     label = ''; // label only the first box
   }
@@ -118,6 +124,8 @@ async function highlight(page, locators, label, pass) {
  * r: {id, area, title, type, priority, pre, data, steps[], expected, actual, pass, severity?, mark?: Locator[], markLabel?, remarks?}
  */
 async function record(page, r) {
+  // remove red boxes left by earlier record() calls on the same page, so each screenshot shows only this case's mark
+  await page.evaluate(() => document.querySelectorAll('.__qa_mark').forEach((e) => e.remove())).catch(() => {});
   if (r.mark && r.mark.length) await highlight(page, r.mark, r.markLabel || r.title, r.pass);
   const file = `${r.id}_${r.pass ? 'PASS' : 'FAIL'}.png`;
   await page.screenshot({ path: path.join(SHOTS, file), fullPage: false, timeout: 20000 }).catch(() => {});

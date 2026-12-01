@@ -1,0 +1,48 @@
+{
+  "TC_PSN_013": {
+    "bugTitle": "Add persona: \"Basic information\" is editable and re-saved (Year of Birth, Gender, Pin Code, District, e-mail choice, secondary contacts) although BR-08-04 makes it read-only",
+    "severity": "Minor",
+    "bugDescription": "In Manage Personas > Add > <persona> > Continue, step 2 \"Basic information\" shows the Contact Card with Year of Birth, Gender, Pin Code, District, \"Is this your primary Email ID for all communication?\", Secondary Email ID and Secondary Phone Number as editable fields; only First / Middle / Last Name, Email ID, Phone Number, Nationality, Country and State are locked (lock icon). \"Save and continue\" sends PUT /api/v1/me/contact-card and POST /api/v1/me/contact-card/submit, so the Contact Card is saved again from the Add persona flow every time a persona is added. BR-08-04 / RTM-0704 (coverage Full) say basic information is read-only when a persona is added and is changed only through Edit Profile; only the persona's own verification (for example the PAN where the persona needs one) should be asked on this step. Seen on both PSN accounts (IN-1226-0001FM and IN-1126-0001EF).",
+    "impact": "Any individual adding a persona can change year of birth, gender, address PIN / district and contact preferences outside Edit Profile, without being told that the Contact Card itself is overwritten; the step behaves differently from what the BRD and its own locked fields suggest.",
+    "reproSteps": [
+      "Open https://sit.bhaskardev.in and log in as IN-1226-0001FM / qa.psn.1796121418378@example.com (password, OTP 448844)",
+      "Open the account menu (avatar, top right) and click \"Manage Personas\"",
+      "Click \"+ Add\"",
+      "Select any persona offered (on the run: \"Student\") and click \"Continue\"",
+      "Observe step 2 \"Basic information\": Year of Birth (1996), Gender (Male), Pin Code (110001), District (New Delhi), the primary e-mail Yes / No choice, Secondary Email ID and Secondary Phone Number can be changed (no lock icon), while First Name, Last Name, Email ID and Phone Number show a lock",
+      "Click \"Save and continue\" (values unchanged): the browser sends PUT /api/v1/me/contact-card → 200 and POST /api/v1/me/contact-card/submit → 200 from this step"
+    ],
+    "testUser": "IN-1226-0001FM / qa.psn.1796121418378@example.com"
+  },
+  "TC_PSN_036": {
+    "duplicateOf": "TC_E2E_PER_006",
+    "remarks": "Same refusal in Manage Personas > Add: POST /api/v1/me/personas → 201 creates the persona, PUT /api/v1/me/personas/TradBizOwner → 400 \"profile.roleDetails.stateCode / districtCode – is not a field of this form\"; no message on the page. The persona is left as Draft (0 % complete) and is no longer offered in Add. Same result on IN-1126-0001EF."
+  },
+  "TC_PSN_037": {
+    "duplicateOf": "TC_E2E_PER_006",
+    "remarks": "Consequence of the refused Submit (TC_PSN_036): Traditional Business Owner is listed as \"Draft\", 0 % complete, on the dashboard and in Manage Personas."
+  },
+  "TC_PSN_038": {
+    "duplicateOf": "TC_E2E_PER_006",
+    "remarks": "Six personas Published; Traditional Business Owner only as Draft because its Submit is refused (TC_PSN_036)."
+  },
+  "TC_PSN_041": {
+    "bugTitle": "Manage Personas: with every Individual persona held, \"+ Add\" stays active and the Add page shows an empty \"SELECT ONE\" list without \"No other persona is available for your account\"",
+    "severity": "Minor",
+    "bugDescription": "When the BHASKAR ID holds all seven Individual personas, Manage Personas still shows an active \"+ Add\" link (/profile/manage-personas/add). The Add page \"Add to your profile\" (step 1 \"Select\") then shows the heading \"SELECT ONE\" with no persona at all and a disabled \"Continue\", without any explanation. UJ-IDR-08 (alternative flow) and BR-08-02 say that when no persona is left the page shows \"No other persona is available for your account\" and \"Add\" is disabled.",
+    "impact": "Individuals who already hold every allowed persona reach an empty selection page with no explanation and may think the page failed to load; there is no way to tell from Manage Personas that nothing more can be added.",
+    "reproSteps": [
+      "Open https://sit.bhaskardev.in and log in as IN-1226-0001FM / qa.psn.1796121418378@example.com (password, OTP 448844) – this account holds all seven Individual personas",
+      "Open the account menu (avatar, top right) and click \"Manage Personas\"",
+      "Observe \"You are onboarded as\": seven personas listed and the \"+ Add\" button still active",
+      "Click \"+ Add\"",
+      "Observe \"Add to your profile\": \"SELECT ONE\" with no persona, \"Continue\" disabled, and no message \"No other persona is available for your account\""
+    ],
+    "testUser": "IN-1226-0001FM / qa.psn.1796121418378@example.com",
+    "remarks": "Traditional Business Owner is held only as Draft (its Submit was refused, TC_PSN_036 / TC_E2E_PER_006); SIT counts it as held and no longer offers it."
+  },
+  "TC_PSN_042": {
+    "duplicateOf": "TC_E2E_PRF_002",
+    "remarks": "Same rule on the Add persona \"Basic information\" step (Manage Personas > Add > Mentor): the PAN saved on the Contact Card when Startup Founder / Entrepreneur was added (TC_PSN_014) is shown in an editable field without the lock icon (BR-07-07). Same on IN-1126-0001EF."
+  }
+}

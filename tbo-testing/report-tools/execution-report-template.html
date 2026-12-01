@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BHASKAR SIT – Test Execution Report</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f1f0ec;
+  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+  --good: #0ca30c; --critical: #d03b3b; --serious: #ec835a; --warning: #fab219;
+  --good-text: #006300; --bad-text: #b32d2d;
+  --good-wash: rgba(12,163,12,0.10); --bad-wash: rgba(208,59,59,0.10);
+  --accent: #2a78d6; --accent-wash: rgba(42,120,214,0.10); --band: #edf2fa; --track: #86b6ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #232322;
+    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --good-text: #0ca30c; --bad-text: #e66767;
+    --good-wash: rgba(12,163,12,0.16); --bad-wash: rgba(208,59,59,0.20);
+    --accent: #3987e5; --accent-wash: rgba(57,135,229,0.16); --band: #1e2631; --track: #184f95;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header.top { padding: 20px 24px 8px; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 17px; margin: 0 0 4px; font-weight: 650; }
+.sub { color: var(--ink-2); font-size: 13px; }
+.note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+section { padding: 14px 24px 6px; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 10px; }
+
+/* filter row: one row above everything it scopes */
+.filters { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: end; padding: 10px 24px; background: var(--page); border-bottom: 1px solid var(--grid); }
+.filters label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--ink-2); }
+.filters select, .filters input[type=search] { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 8px; min-width: 100px; max-width: 230px; }
+.filters input[type=search] { min-width: 180px; }
+.filters .check { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); padding-bottom: 6px; }
+button { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:focus-visible, select:focus-visible, input:focus-visible, tr[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* stat tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { padding: 12px 14px; }
+.tile .label { font-size: 12px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.tile .value { font-size: 28px; font-weight: 600; margin-top: 2px; }
+.tile .hint { font-size: 12px; color: var(--muted); }
+.icon { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 700; color: #fff; flex: none; }
+.icon.pass { background: var(--good); } .icon.fail { background: var(--critical); }
+
+/* date-wise meter list */
+table.meter { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.meter th { text-align: left; font-weight: 600; font-size: 12px; color: var(--ink-2); padding: 8px 10px; border-bottom: 1px solid var(--axis); }
+table.meter td { padding: 6px 10px; border-bottom: 1px solid var(--grid); }
+table.meter .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.meter tr.day td { background: var(--band); font-weight: 650; }
+table.meter tr.pg td:first-child { padding-left: 26px; }
+table.meter tbody tr { cursor: pointer; }
+table.meter tbody tr:hover td { background: var(--accent-wash); }
+table.meter tr.on td { box-shadow: inset 0 0 0 9999px var(--accent-wash); }
+.meterbar { height: 8px; min-width: 160px; border-radius: 4px; background: var(--track); }
+.meterbar span { display: block; height: 8px; border-radius: 4px; background: var(--accent); }
+th .icon { vertical-align: -3px; margin-right: 4px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 6px 0 2px; }
+.legend i { display: inline-block; width: 12px; height: 8px; border-radius: 4px; margin-right: 5px; vertical-align: 0; }
+
+/* test case table */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.toolbar .count { color: var(--ink-2); font-size: 13px; margin-right: auto; }
+.tablewrap { overflow: auto; max-height: 78vh; border: 1px solid var(--grid); border-radius: 10px; background: var(--surface); }
+table.tc { border-collapse: separate; border-spacing: 0; font-size: 12.5px; table-layout: fixed; }
+table.tc th { position: sticky; top: 0; z-index: 3; background: var(--surface-2); color: var(--ink); text-align: left; font-weight: 600; padding: 8px; border-bottom: 1px solid var(--axis); border-right: 1px solid var(--grid); white-space: nowrap; }
+table.tc td { padding: 6px 8px; vertical-align: top; border-bottom: 1px solid var(--grid); border-right: 1px solid var(--grid); background: var(--surface); }
+table.tc th:first-child, table.tc td:first-child { position: sticky; left: 0; z-index: 2; }
+table.tc th:first-child { z-index: 4; }
+table.tc td:first-child { font-weight: 600; white-space: nowrap; }
+table.tc tr.grp td { background: var(--band); font-weight: 650; padding: 7px 8px; border-bottom: 1px solid var(--axis); }
+table.tc tr.grp .lbl { position: sticky; left: 8px; }
+table.tc tbody tr.row { cursor: pointer; }
+table.tc tbody tr.row:hover td { background: var(--accent-wash); }
+table.tc tr.fail td:nth-child(20) { color: var(--bad-text); }
+.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+tr.open .clamp, table.tc.expand .clamp { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 3px; border-radius: 999px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+.pill.pass { background: var(--good-wash); } .pill.fail { background: var(--bad-wash); }
+.def { color: var(--bad-text); font-weight: 650; white-space: nowrap; }
+.sev { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sev i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.sev.Critical i { background: var(--critical); } .sev.Major i { background: var(--serious); } .sev.Minor i { background: var(--warning); }
+.shotbtn { border: 0; background: none; padding: 0 0 0 6px; color: var(--accent); cursor: pointer; vertical-align: -2px; }
+.shotbtn svg { width: 15px; height: 15px; }
+
+/* bugs */
+.bugs { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 14px; }
+.bug { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.bug .head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.bug h3 { font-size: 14px; margin: 0; font-weight: 650; }
+.bug .meta { font-size: 12px; color: var(--ink-2); }
+.bug dl { margin: 0; display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: 12.5px; }
+.bug dt { color: var(--ink-2); } .bug dd { margin: 0; white-space: pre-line; }
+.bug ol { margin: 0; padding-left: 18px; }
+.bug img { width: 100%; border: 1px solid var(--grid); border-radius: 6px; cursor: zoom-in; margin-top: 4px; background: var(--surface-2); }
+
+/* lightbox + slideshow */
+.lb { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; background: rgba(0,0,0,0.82); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+.lb.on { display: flex; }
+.lb .bar { width: min(1400px, 96vw); display: flex; gap: 10px; align-items: center; color: #f0efec; font-size: 13px; margin-bottom: 8px; }
+.lb .bar .t { flex: 1; min-width: 0; }
+.lb .bar .t b { margin-right: 8px; }
+.lb .bar .t span { color: #c3c2b7; }
+.lb img { max-width: 96vw; max-height: 78vh; border-radius: 6px; background: #fff; }
+.lb .ctl { display: flex; gap: 8px; margin-top: 10px; align-items: center; color: #c3c2b7; font-size: 13px; }
+.lb button { background: #232322; color: #f0efec; border-color: #383835; }
+.tip { position: fixed; z-index: 1100; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--grid); box-shadow: 0 4px 14px rgba(0,0,0,0.12); border-radius: 8px; padding: 7px 10px; font-size: 12px; display: none; }
+.tip b { font-size: 13px; }
+.tip .k { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 6px; }
+code { font-family: Consolas, ui-monospace, monospace; font-size: 12.5px; background: var(--surface-2); padding: 2px 6px; border-radius: 4px; }
+pre { font-family: Consolas, ui-monospace, monospace; font-size: 12.5px; background: var(--surface-2); padding: 8px 10px; border-radius: 6px; overflow: auto; margin: 4px 0 10px; }
+footer { padding: 6px 24px 30px; }
+footer ul { margin: 4px 0; padding-left: 18px; }
+.empty { padding: 18px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>BHASKAR SIT – Test Execution Report</h1>
+  <div class="sub" id="subtitle"></div>
+  <div class="note">Execution date is the run date in India time (IST). A test case run several times on one day counts once (its last run that day). Bugs are failed test cases logged as a separate defect; a failure that repeats an already-logged defect keeps that defect ID and is not counted again.</div>
+</header>
+
+<div class="filters" role="search" aria-label="Filters">
+  <label>Count <select id="f-view">
+    <option value="exec">Every execution</option>
+    <option value="final">Final result only</option>
+  </select></label>
+  <label>Execution date <select id="f-day"></select></label>
+  <label>Page <select id="f-page"></select></label>
+  <label>Module <select id="f-mod"></select></label>
+  <label>Status <select id="f-st"><option value="">All</option><option>Pass</option><option>Fail</option></select></label>
+  <label>Test type <select id="f-type"></select></label>
+  <label>Priority <select id="f-pri"></select></label>
+  <label>Search <input id="f-q" type="search" placeholder="TC ID, title, data, result…"></label>
+  <label class="check"><input id="f-bug" type="checkbox"> Logged bugs only</label>
+  <button id="f-reset" type="button">Reset</button>
+</div>
+
+<section><div class="tiles" id="tiles"></div></section>
+
+<section>
+  <h2>Date-wise execution, page by page</h2>
+  <div class="legend"><span><i style="background:var(--accent)"></i>Bar = pass rate (share of the executions that passed)</span><span>Click a row to show its test cases below.</span></div>
+  <div class="card" style="overflow:auto"><table class="meter" id="meter">
+    <thead><tr><th>Execution date / page</th><th>Module</th><th class="num">Executed</th><th class="num"><span class="icon pass" aria-hidden="true">✓</span>Pass</th><th class="num"><span class="icon fail" aria-hidden="true">✕</span>Fail</th><th class="num">Bugs</th><th class="num">Pass rate</th><th style="width:22%">Pass rate bar</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+
+<section id="cases">
+  <h2>Test cases</h2>
+  <div class="toolbar">
+    <span class="count" id="count"></span>
+    <button id="b-play" class="primary" type="button">▶ Play screenshots</button>
+    <button id="b-expand" type="button">Expand all rows</button>
+    <button id="b-csv" type="button">Export CSV</button>
+  </div>
+  <div class="tablewrap"><table class="tc" id="tc"><colgroup id="cols"></colgroup><thead><tr id="thead"></tr></thead><tbody></tbody></table></div>
+  <div class="note">Click a row to show its full text. The camera icon opens the screenshot (red box = area under test, "DEFECT:" label = failed check).</div>
+</section>
+
+<section id="bugsec">
+  <h2 id="bugtitle">Bugs</h2>
+  <div class="bugs" id="bugs"></div>
+</section>
+
+<footer>
+  <h2>Run the tests from the VS Code terminal</h2>
+  <div class="sub">Open the project folder in VS Code, then Terminal → New Terminal, and type a command. After every run the reports are saved in <code>tbo-testing\execution-reports\&lt;date&gt;\</code> and this report is refreshed (reload the page).</div>
+  <pre>.\bhaskar login --watch</pre>
+  <div class="sub"><code>--watch</code> opens a visible browser and runs every step slowly so you can follow it. Other commands: <code>.\bhaskar e2e</code> (all five pages), <code>registration</code>, <code>login</code>, <code>persona</code>, <code>dashboard</code>, <code>tbo</code>, <code>org</code>, <code>.\bhaskar test TC_E2E_LOG_001 TC_E2E_REG_028</code> (chosen test cases), <code>.\bhaskar today</code> (open today's report folder), <code>.\bhaskar help</code> (all commands). Or use Terminal → Run Task… → "BHASKAR: …".</div>
+  <h2 style="margin-top:16px">Where to find everything (folder tbo-testing)</h2>
+  <ul class="sub">
+    <li><code>deliverables\Execution_Report_Datewise.xlsx</code> – this report in Excel: summary, one sheet per execution date (page by page), all test cases, all bugs</li>
+    <li><code>deliverables\All_Test_Cases.xlsx</code> – every test case in one sheet (26 columns, latest result), with a summary sheet</li>
+    <li><code>execution-reports\&lt;date&gt;\</code> – one folder per date, saved automatically after every test run: that day's test cases, bug sheet, bug document with screenshots, Summary, screenshots and <code>runs\</code> (each run on its own)</li>
+    <li><code>deliverables\E2E_Test_Case_Document.docx</code> – end-to-end page-wise test case document with bugs and red-boxed screenshots</li>
+    <li><code>deliverables\&lt;E2E | ORG | TBO&gt;_Test_Cases.xlsx</code>, <code>_Bug_Report.xlsx</code>, <code>_Bug_Report.docx</code>, <code>_Test_Evidence.docx</code> – per suite</li>
+    <li><code>results\screenshots\</code> – every screenshot</li>
+  </ul>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+  <div class="bar"><div class="t" id="lb-t"></div><button id="lb-x" type="button">Close (Esc)</button></div>
+  <img id="lb-img" alt="">
+  <div class="ctl"><button id="lb-prev" type="button">◀ Prev</button><button id="lb-play" type="button">▶ Play</button><button id="lb-next" type="button">Next ▶</button><span id="lb-n"></span></div>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(() => {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const $ = (s) => document.querySelector(s);
+  // DOM helper: strings always become text nodes (data is never parsed as HTML)
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const k of kids.flat(Infinity)) if (k != null && k !== false) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  const fmt = (n) => Number(n).toLocaleString('en-IN');
+  const pct = (a, b) => (b ? ((100 * a) / b).toFixed(1) + '%' : '–');
+  const dayLabel = Object.fromEntries(DATA.days.map((d) => [d.d, d.label]));
+  const pageRank = (p) => { const i = DATA.pages.indexOf(p); return i < 0 ? 99 : i; };
+  const bugByDef = new Map(DATA.bugs.map((b) => [b.def, b]));
+  for (const r of DATA.rows) r.t = (r.c.join(' ') + ' ' + r.page).toLowerCase();
+  const COLW = [190, 190, 170, 230, 280, 240, 220, 300, 280, 100, 100, 190, 230, 130, 170, 110, 150, 80, 100, 300, 95, 120, 105, 150, 115, 280];
+
+  $('#subtitle').textContent = `${DATA.env} · Chromium (Playwright automation, 1366×900) · Generated ${DATA.generated} · ${fmt(DATA.rows.filter((r) => r.fin).length)} test cases, ${fmt(DATA.rows.length)} executions, ${fmt(DATA.bugs.length)} bugs`;
+
+  // ---------- filters
+  const S = { view: 'exec', day: '', page: '', mod: '', st: '', type: '', pri: '', q: '', bug: false };
+  const uniq = (f, sort) => { const v = [...new Set(DATA.rows.map(f).filter(Boolean))]; return sort ? v.sort(sort) : v; };
+  function fillSelect(id, values, allLabel, labelOf) {
+    const s = $(id); s.replaceChildren(el('option', { value: '' }, allLabel));
+    for (const v of values) s.append(el('option', { value: v }, labelOf ? labelOf(v) : v));
+  }
+  fillSelect('#f-day', DATA.days.map((d) => d.d), 'All dates', (d) => dayLabel[d]);
+  fillSelect('#f-page', uniq((r) => r.page, (a, b) => pageRank(a) - pageRank(b)), 'All pages');
+  fillSelect('#f-mod', uniq((r) => r.mod), 'All modules');
+  fillSelect('#f-type', uniq((r) => r.type), 'All types');
+  fillSelect('#f-pri', uniq((r) => r.pri, (a, b) => ['Critical', 'High', 'Medium', 'Low'].indexOf(a) - ['Critical', 'High', 'Medium', 'Low'].indexOf(b)), 'All priorities');
+  const bind = [['#f-view', 'view'], ['#f-day', 'day'], ['#f-page', 'page'], ['#f-mod', 'mod'], ['#f-st', 'st'], ['#f-type', 'type'], ['#f-pri', 'pri']];
+  for (const [id, k] of bind) $(id).addEventListener('change', (e) => { S[k] = e.target.value; render(); });
+  let qTimer;
+  $('#f-q').addEventListener('input', (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); render(); }, 150); });
+  $('#f-bug').addEventListener('change', (e) => { S.bug = e.target.checked; render(); });
+  $('#f-reset').addEventListener('click', () => { Object.assign(S, { view: 'exec', day: '', page: '', mod: '', st: '', type: '', pri: '', q: '', bug: false }); syncInputs(); render(); });
+  function syncInputs() { for (const [id, k] of bind) $(id).value = S[k]; $('#f-q').value = S.q; $('#f-bug').checked = S.bug; }
+
+  function current() {
+    return DATA.rows.filter((r) => (S.view !== 'final' || r.fin) && (!S.day || r.day === S.day) && (!S.page || r.page === S.page) && (!S.mod || r.mod === S.mod)
+      && (!S.st || r.st === S.st) && (!S.type || r.type === S.type) && (!S.pri || r.pri === S.pri) && (!S.bug || r.bug) && (!S.q || r.t.includes(S.q)));
+  }
+  function groupBy(list, key) { const m = new Map(); for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; }
+  const stats = (list) => { const pass = list.filter((r) => r.st === 'Pass').length; return { n: list.length, pass, fail: list.length - pass, bugs: new Set(list.filter((r) => r.bug).map((r) => r.def)).size }; };
+
+  // ---------- tiles
+  function renderTiles(rows) {
+    const s = stats(rows);
+    const defs = new Set(rows.filter((r) => r.bug).map((r) => r.def));
+    const sev = (x) => [...defs].filter((d) => (bugByDef.get(d) || {}).sev === x).length;
+    const tc = new Set(rows.map((r) => r.id)).size;
+    const days = [...new Set(rows.map((r) => r.day))];
+    const tile = (label, value, hint, icon) => el('div', { class: 'card tile' }, el('div', { class: 'label' }, icon || null, label), el('div', { class: 'value' }, value), el('div', { class: 'hint' }, hint));
+    $('#tiles').replaceChildren(
+      tile(S.view === 'final' ? 'Test cases' : 'Executions', fmt(s.n), S.view === 'final' ? 'latest run of each test case' : `of ${fmt(tc)} test cases`),
+      tile('Pass', fmt(s.pass), `${pct(s.pass, s.n)} of the slice`, el('span', { class: 'icon pass', 'aria-hidden': 'true' }, '✓')),
+      tile('Fail', fmt(s.fail), `${pct(s.fail, s.n)} of the slice`, el('span', { class: 'icon fail', 'aria-hidden': 'true' }, '✕')),
+      tile('Pass rate', pct(s.pass, s.n), 'pass ÷ executed'),
+      tile('Bugs logged', fmt(defs.size), `${sev('Critical')} critical · ${sev('Major')} major · ${sev('Minor')} minor`),
+      tile('Execution dates', fmt(days.length), days.map((d) => dayLabel[d]).join(', ') || '–'),
+    );
+  }
+
+  // ---------- date-wise meter list
+  const tip = $('#tip');
+  function showTip(e, s) {
+    tip.replaceChildren(el('div', null, el('b', null, `${fmt(s.pass)} pass · ${fmt(s.fail)} fail`)), el('div', { style: 'color:var(--ink-2)' }, `${pct(s.pass, s.n)} pass rate · ${fmt(s.n)} executed`));
+    tip.style.display = 'block';
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8); const y = e.clientY + 16;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function seg(s) {
+    const w = s.n ? (100 * s.pass) / s.n : 0;
+    return el('div', { class: 'meterbar', role: 'img', 'aria-label': `Pass rate ${pct(s.pass, s.n)}: ${s.pass} pass, ${s.fail} fail` }, w ? el('span', { style: `width:${w.toFixed(2)}%` }) : null);
+  }
+  function meterRow(list, o) {
+    const s = stats(list);
+    const active = S.day === o.day && (o.page ? S.page === o.page && S.mod === o.mod : !S.page && !S.mod);
+    const tr = el('tr', { class: (o.page ? 'pg' : 'day') + (active ? ' on' : ''), tabindex: 0, title: 'Show these test cases' },
+      el('td', null, o.page || dayLabel[o.day]), el('td', null, o.page ? o.mod : `${new Set(list.map((r) => r.mod)).size} module(s), ${new Set(list.map((r) => r.page)).size} page(s)`),
+      el('td', { class: 'num' }, fmt(s.n)), el('td', { class: 'num' }, fmt(s.pass)), el('td', { class: 'num' }, fmt(s.fail)), el('td', { class: 'num' }, fmt(s.bugs)),
+      el('td', { class: 'num' }, pct(s.pass, s.n)), el('td', null, seg(s)));
+    const go = () => { S.day = o.day; S.page = o.page || ''; S.mod = o.page ? o.mod : ''; syncInputs(); render(); scrollToCases(); };
+    tr.addEventListener('click', go);
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    tr.addEventListener('pointermove', (e) => showTip(e, s));
+    tr.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+    tr.addEventListener('focus', () => { const r = tr.getBoundingClientRect(); showTip({ clientX: r.left + r.width * 0.6, clientY: r.bottom - 8 }, s); });
+    tr.addEventListener('blur', () => { tip.style.display = 'none'; });
+    return tr;
+  }
+  // jump to the test case table, below the sticky filter row
+  function scrollToCases() { const y = $('#cases').getBoundingClientRect().top + window.scrollY - $('.filters').offsetHeight - 8; window.scrollTo({ top: y, behavior: 'smooth' }); }
+  function renderMeter(rows) {
+    // the meter keeps every date visible: it ignores the date / page / module filters, honours the others
+    const base = DATA.rows.filter((r) => (S.view !== 'final' || r.fin) && (!S.st || r.st === S.st) && (!S.type || r.type === S.type) && (!S.pri || r.pri === S.pri) && (!S.bug || r.bug) && (!S.q || r.t.includes(S.q)));
+    const tb = $('#meter tbody'); tb.replaceChildren();
+    if (!base.length) { tb.append(el('tr', null, el('td', { colspan: 8, class: 'empty' }, 'No executions match the filters.'))); return; }
+    for (const [day, list] of groupBy(base, (r) => r.day)) {
+      tb.append(meterRow(list, { day }));
+      const pages = [...groupBy(list, (r) => r.page + '|' + r.mod).values()].sort((a, b) => pageRank(a[0].page) - pageRank(b[0].page));
+      for (const g of pages) tb.append(meterRow(g, { day, page: g[0].page, mod: g[0].mod }));
+    }
+  }
+
+  // ---------- test case table (the 26 columns)
+  const cam = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('fill', 'currentColor');
+    p.setAttribute('d', 'M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'); s.append(p); return s; };
+  $('#cols').replaceChildren(...COLW.map((w) => el('col', { style: `width:${w}px` })));
+  $('#tc').style.width = COLW.reduce((a, b) => a + b, 0) + 'px'; // table-layout: fixed needs a table width
+  $('#thead').replaceChildren(...DATA.columns.map((h) => el('th', { scope: 'col' }, h)));
+  let shown = [];
+  function cell(r, i) {
+    const v = r.c[i];
+    if (i === 0) return el('td', null, v, r.shot ? el('button', { class: 'shotbtn', type: 'button', title: 'Open screenshot', 'aria-label': `Screenshot of ${v}`, onclick: (e) => { e.stopPropagation(); openShots(shown.filter((x) => x.shot), shown.filter((x) => x.shot).indexOf(r)); } }, cam()) : null);
+    if (i === 20) return el('td', null, el('span', { class: 'pill ' + (v === 'Pass' ? 'pass' : 'fail') }, el('span', { class: 'icon ' + (v === 'Pass' ? 'pass' : 'fail'), 'aria-hidden': 'true' }, v === 'Pass' ? '✓' : '✕'), v));
+    if (i === 21) return el('td', null, v ? el('span', { class: 'def' }, v) : '');
+    if (i === 22) return el('td', null, v ? el('span', { class: 'sev ' + v }, el('i'), v) : '');
+    return el('td', null, el('div', { class: 'clamp' }, v));
+  }
+  function renderTable(rows) {
+    shown = rows;
+    const tb = $('#tc tbody'); tb.replaceChildren();
+    $('#count').textContent = `Showing ${fmt(rows.length)} ${S.view === 'final' ? 'test cases' : 'executions'} (${fmt(new Set(rows.map((r) => r.id)).size)} test cases)`;
+    if (!rows.length) { tb.append(el('tr', null, el('td', { colspan: 26, class: 'empty' }, 'No test cases match the filters.'))); return; }
+    const groups = groupBy(rows, (r) => `${r.day}|${r.page}|${r.mod}`);
+    const frag = document.createDocumentFragment();
+    for (const [, list] of groups) {
+      const s = stats(list); const r0 = list[0];
+      frag.append(el('tr', { class: 'grp' }, el('td', { colspan: 26 }, el('span', { class: 'lbl' }, `${dayLabel[r0.day]} · ${r0.page} · ${r0.mod} — ${fmt(s.n)} executed · ${fmt(s.pass)} pass · ${fmt(s.fail)} fail · ${fmt(s.bugs)} bugs`))));
+      for (const r of list) {
+        const tr = el('tr', { class: 'row' + (r.st === 'Fail' ? ' fail' : ''), tabindex: 0 }, ...r.c.map((_, i) => cell(r, i)));
+        const toggle = () => tr.classList.toggle('open');
+        tr.addEventListener('click', toggle);
+        tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') toggle(); });
+        frag.append(tr);
+      }
+    }
+    tb.append(frag);
+  }
+  $('#b-expand').addEventListener('click', (e) => { const on = $('#tc').classList.toggle('expand'); e.target.textContent = on ? 'Collapse rows' : 'Expand all rows'; });
+  $('#b-csv').addEventListener('click', () => {
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = '\ufeff' + [DATA.columns.map(q).join(','), ...shown.map((r) => r.c.map(q).join(','))].join('\r\n');
+    const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: 'Execution_Report_filtered.csv' });
+    document.body.append(a); a.click(); a.remove();
+  });
+  $('#b-play').addEventListener('click', () => { const list = shown.filter((x) => x.shot); if (list.length) { openShots(list, 0); play(true); } });
+
+  // ---------- bugs
+  function renderBugs(rows) {
+    const defs = new Set(rows.filter((r) => r.bug).map((r) => r.def));
+    const list = DATA.bugs.filter((b) => defs.has(b.def));
+    $('#bugtitle').textContent = `Bugs (${list.length})`;
+    const box = $('#bugs'); box.replaceChildren();
+    if (!list.length) { box.append(el('div', { class: 'empty' }, 'No logged bugs in this slice.')); return; }
+    for (const b of list) {
+      const dl = el('dl', null,
+        el('dt', null, 'What is wrong'), el('dd', null, b.desc || '–'),
+        b.impact ? [el('dt', null, 'Impact'), el('dd', null, b.impact)] : null,
+        el('dt', null, 'Steps'), el('dd', null, el('ol', null, b.steps.map((s) => el('li', null, s)))),
+        el('dt', null, 'Expected'), el('dd', null, b.exp),
+        el('dt', null, 'Actual'), el('dd', null, b.act),
+        b.dups.length ? [el('dt', null, 'Also seen in'), el('dd', null, b.dups.join(', '))] : null,
+        b.user ? [el('dt', null, 'Test user'), el('dd', null, b.user)] : null);
+      const img = b.shot ? el('img', { src: b.shot, alt: `Screenshot for ${b.def}`, loading: 'lazy' }) : null;
+      if (img) img.addEventListener('click', () => openShots([{ shot: b.shot, id: b.id, st: 'Fail', page: b.page, day: b.day, c: [b.id, '', '', '', b.title] }], 0));
+      box.append(el('article', { class: 'card bug' },
+        el('div', { class: 'head' }, el('span', { class: 'def' }, b.def), el('span', { class: 'sev ' + b.sev }, el('i'), b.sev)),
+        el('h3', null, b.title),
+        el('div', { class: 'meta' }, `${b.page} · ${b.mod} · ${b.id} · ${dayLabel[b.day] || b.day}`),
+        dl, img));
+    }
+  }
+
+  // ---------- screenshot viewer and slideshow
+  const lb = $('#lb'); let L = [], li = 0, timer = null;
+  function showShot() {
+    const r = L[li]; if (!r) return;
+    $('#lb-img').src = r.shot; $('#lb-img').alt = `Screenshot of ${r.id}`;
+    $('#lb-t').replaceChildren(el('b', null, r.id), el('span', { class: 'pill ' + (r.st === 'Pass' ? 'pass' : 'fail'), style: 'color:#f0efec' }, el('span', { class: 'icon ' + (r.st === 'Pass' ? 'pass' : 'fail') }, r.st === 'Pass' ? '✓' : '✕'), r.st),
+      ' ', el('span', null, `${r.page} · ${dayLabel[r.day] || r.day} — ${r.c[4] || ''}`));
+    $('#lb-n').textContent = `${li + 1} / ${L.length}`;
+  }
+  function openShots(list, i) { L = list; li = Math.max(0, i); lb.classList.add('on'); showShot(); $('#lb-x').focus(); }
+  function close() { play(false); lb.classList.remove('on'); }
+  function step(d) { li = (li + d + L.length) % L.length; showShot(); }
+  function play(on) { clearInterval(timer); timer = null; if (on) timer = setInterval(() => step(1), 2500); $('#lb-play').textContent = on ? '❚❚ Pause' : '▶ Play'; }
+  $('#lb-x').addEventListener('click', close);
+  $('#lb-prev').addEventListener('click', () => step(-1));
+  $('#lb-next').addEventListener('click', () => step(1));
+  $('#lb-play').addEventListener('click', () => play(!timer));
+  lb.addEventListener('click', (e) => { if (e.target === lb) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (!lb.classList.contains('on')) return;
+    if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === ' ') { e.preventDefault(); play(!timer); }
+  });
+
+  function render() { const rows = current(); renderTiles(rows); renderMeter(rows); renderTable(rows); renderBugs(rows); }
+  syncInputs(); render();
+})();
+</script>
+</body>
+</html>

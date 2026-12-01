@@ -3,6 +3,11 @@
 //   node build-reports.js --module ORG    -> ORG_* files for the TC_ORG_* cases only (any module code works)
 // Files per module: <M>_Test_Cases.xlsx (26 columns + Summary), <M>_Bug_Report.xlsx, <M>_Bug_Report.docx (bugs only,
 // with description, steps to reproduce and red-boxed screenshots) and <M>_Test_Evidence.docx (all cases).
+// Options used by the auto-save after every test run (report-tools/run-reporter.js → save-run-reports.js):
+//   --since <ISO time>   only test cases whose latest run started at / after this time (= one execution)
+//   --out <folder>       write the files there instead of deliverables/
+//   --only <list>        any of testcases,pagedoc,bugs,bugdoc,evidence (default: all)
+//   --tag <text>         add a label to the file names, e.g. --tag 01-Dec-2026 -> E2E_Test_Cases_01-Dec-2026.xlsx
 // Optional fields a result row may carry: module, persona, journeyText, screenName, testUser, bugTitle, severity,
 // bugDescription, impact, reproSteps (array), remarks.
 const fs = require('fs');
@@ -11,28 +16,32 @@ const ExcelJS = require('exceljs');
 const sizeOf = require('image-size');
 const D = require('docx');
 
-const ROOT = path.join(__dirname, '..');
-const RES = path.join(ROOT, 'results');
-const OUTDIR = path.join(ROOT, 'deliverables');
+// Latest result per TC, bug write-ups, requirement references (REQ) and defect IDs come from report-data.js,
+// shared with build-execution-report.js so both show the same defect IDs and dates (IST).
+const {
+  ROOT, RES, PAGE_ORDER, prefixOf, day, dateRange, latestResults, isLoggedBug,
+  moduleOf, screenOf, ref, prioMap, steps, COLUMNS, columnValues,
+} = require('./report-data');
+// ---- options
+const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+const MOD = String(arg('--module') || process.env.MODULE || 'TBO').toUpperCase();
+const SINCE = arg('--since') ? Date.parse(arg('--since')) : NaN;
+if (arg('--since') && Number.isNaN(SINCE)) { console.error(`--since: not a date/time: ${arg('--since')}`); process.exit(1); }
+const ONLY = new Set(String(arg('--only') || 'testcases,pagedoc,bugs,bugdoc,evidence').split(',').map((s) => s.trim()));
+const OUTDIR = path.resolve(arg('--out') || path.join(ROOT, 'deliverables'));
 fs.mkdirSync(OUTDIR, { recursive: true });
 
-// Requirement references per test case, taken from BRD.docx (see requirement-map.js)
-const REQ = require('./requirement-map.js');
-const LLD = 'No LLD in BRD';
-const ref = (t) => REQ[t.id] || {};
-
 // ---- module selection
-const argIdx = process.argv.indexOf('--module');
-const MOD = String((argIdx > 0 && process.argv[argIdx + 1]) || process.env.MODULE || 'TBO').toUpperCase();
 const LEGACY = MOD === 'TBO'; // TBO report also carries the Individual Investor cases added to the same login
-const prefixOf = (id) => String(id).split('_')[1] || 'GEN';
 const include = (t) => (LEGACY ? ['TBO', 'INV'].includes(prefixOf(t.id)) : prefixOf(t.id) === MOD);
+const inRun = (t) => Number.isNaN(SINCE) || Date.parse(t.executedAt) >= SINCE;
 
-const rows = fs.readFileSync(path.join(RES, 'results.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-const byId = new Map(rows.map((r) => [r.id, r]));
-const order = (id) => ({ TBO: 0, INV: 1 }[prefixOf(id)] ?? 2);
-const tcs = [...byId.values()].filter(include).sort((a, b) => order(a.id) - order(b.id) || a.id.localeCompare(b.id));
-if (!tcs.length) { console.error(`No results for module ${MOD} in results.jsonl`); process.exit(1); }
+// Latest row per TC (bug write-ups from results/*-bugs.json merged, defect IDs assigned), in report order.
+const tcs = latestResults().filter(include).filter(inRun);
+if (!tcs.length) {
+  if (!Number.isNaN(SINCE)) { console.log(`No ${MOD} results recorded since ${arg('--since')} – nothing to build`); process.exit(0); }
+  console.error(`No results for module ${MOD} in results.jsonl`); process.exit(1);
+}
 
 const rd = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null);
 let usersText;
@@ -47,48 +56,36 @@ if (LEGACY) {
     s4User && `${s4User.id} (${s4User.email}) – Step 4 Persona Details and Dashboard cases (TC_TBO_020–080)`,
   ].filter(Boolean).join('\n');
 } else {
-  const list = rd(path.join(RES, `${MOD.toLowerCase()}-users.json`)) || [];
+  const m = MOD.toLowerCase();
+  const list = fs.readdirSync(RES).filter((f) => f === `${m}-users.json` || (f.startsWith(`${m}-`) && f.endsWith('-users.json'))).sort()
+    .flatMap((f) => rd(path.join(RES, f)) || []);
   usersText = list.map((u) => `${u.id || '(no BHASKAR ID)'} (${u.email})${u.label ? ' – ' + u.label : ''}`).join('\n') || 'See the Test User column of the bug sheet';
 }
 
 const MODULE = LEGACY ? 'Onboarding – Individual: Traditional Business Owner' : (tcs.find((t) => t.module) || {}).module || `${MOD} module`;
 const MODULES = LEGACY ? 'Traditional Business Owner onboarding + Individual Investor (added persona, same login)' : [...new Set(tcs.map((t) => t.module).filter(Boolean))].join(' + ') || MODULE;
 const TITLE = LEGACY ? 'Traditional Business Owner + Individual Investor' : MODULES;
-const modOf = (t) => t.module || MODULE;
-const personaOf = (t) => t.persona || (LEGACY ? 'Individual – Traditional Business Owner' : '-');
+// Module / persona / journey / screen per row come from report-data.js (same values as the 26-column sheets).
+const modOf = moduleOf;
 const ENV = 'SIT – https://sit.bhaskardev.in';
-const journey = (a) => !LEGACY ? a
-  : /^Investor – After/.test(a) ? 'Add Individual Investor → Submit → Dashboard / Manage Personas / Edit'
-  : /^Investor/.test(a) ? 'Dashboard → Manage Personas → Add → Individual Investor (Select → Basic information → Details) → Submit'
-  : /Edit Profile/.test(a) ? 'Publish → Dashboard → Edit Profile / Edit Traditional Business Owner'
-  : /Manage Personas/.test(a) ? 'Publish → Dashboard → Manage Personas'
-  : /^Dashboard/.test(a) ? 'Save & Publish → Dashboard (post-onboarding)'
-  : /Persona Selection/.test(a) ? 'Register → Choose Persona (Step 2 of 4)'
-  : /Contact Card/.test(a) ? 'Choose Persona → Contact Card (Step 3 of 4)'
-  : 'Contact Card → Persona Details (Step 4 of 4) → Save & Publish';
-const screen = (a) => !LEGACY ? 'Web (Desktop) – SIT'
-  : /^Investor – After/.test(a) ? 'Web (Desktop) – Dashboard /profile/dashboard; Manage Personas; Edit /profile/manage-personas/add?role=IndividualInvestor'
-  : /^Investor/.test(a) ? 'Web (Desktop) – Add to your profile  /profile/manage-personas/add (Individual Investor)'
-  : /Edit Profile/.test(a) ? 'Web (Desktop) – Edit Profile /profile/sih-profile; Edit TBO /profile/manage-personas/add?role=TradBizOwner'
-  : /Manage Personas/.test(a) ? 'Web (Desktop) – Manage Personas  /profile/manage-personas'
-  : /^Dashboard/.test(a) ? 'Web (Desktop) – Dashboard  /profile/dashboard'
-  : /Persona Selection/.test(a) ? 'Web (Desktop) – Choose your persona  /register/account-type'
-  : /Contact Card/.test(a) ? 'Web (Desktop) – Basic user information  /register/basic-information?role=TradBizOwner'
-  : 'Web (Desktop) – Public Profile Details  /register/complete-profile?role=TradBizOwner';
-const screenOf = (t) => t.screenName || screen(t.area);
-const journeyOf = (t) => t.journeyText || journey(t.area);
 const testUserOf = (t) => t.testUser || (LEGACY ? (/Persona Selection|Contact Card/.test(t.area) ? (freshUser ? freshUser.id + ' / ' + freshUser.email : '') : (s4User ? s4User.id + ' / ' + s4User.email : '')) : '');
-const prioMap = { Critical: 'P1 – Critical', High: 'P2 – High', Medium: 'P3 – Medium', Low: 'P4 – Low' };
-const steps = (s) => (Array.isArray(s) ? s.map((x, i) => `${i + 1}. ${x}`).join('\n') : s || '');
 const repro = (t) => (Array.isArray(t.reproSteps) && t.reproSteps.length ? steps(t.reproSteps) : [`Pre-condition: ${t.pre}`, steps(t.steps)].join('\n'));
 const describe = (t) => t.bugDescription || `While testing "${t.title}" (${modOf(t)}), the application did not behave as expected.`;
 const reqLine = (t) => (ref(t).j ? `${ref(t).j} · ${ref(t).srs}` : '');
-const day = (iso) => (iso || '').slice(0, 10);
-const FILE = (name) => path.join(OUTDIR, `${MOD}_${name}`);
+// --tag adds a label before the extension, e.g. E2E_Test_Cases_01-Dec-2026.xlsx for the date-wise folder
+const TAG = arg('--tag');
+const FILE = (name) => path.join(OUTDIR, `${MOD}_${TAG ? name.replace(/(\.[a-z]+)$/i, `_${TAG}$1`) : name}`);
 
-const bugN = {};
-for (const t of tcs) if (t.status === 'Fail') { const pre = `BUG_${prefixOf(t.id)}_`; bugN[pre] = (bugN[pre] || 0) + 1; t.defectId = pre + String(bugN[pre]).padStart(3, '0'); }
-const bugs = tcs.filter((t) => t.status === 'Fail');
+// Failed cases marked duplicateOf another TC keep Fail status and that TC's defect ID, but are not logged as a separate bug.
+const bugs = tcs.filter(isLoggedBug);
+const isBug = (t) => bugs.includes(t);
+
+// Word keeps an open document locked: then the new version is written next to it as *_v2.docx.
+async function writeDocx(doc, target) {
+  const buf = await D.Packer.toBuffer(doc);
+  try { fs.writeFileSync(target, buf); }
+  catch (e) { if (!['EBUSY', 'EPERM'].includes(e.code)) throw e; const alt = target.replace(/.docx$/, '_v2.docx'); fs.writeFileSync(alt, buf); console.log(path.basename(target), 'is open in Word – written to', path.basename(alt)); }
+}
 
 async function writeXlsx(wb, target) {
   try { await wb.xlsx.writeFile(target); }
@@ -117,21 +114,9 @@ async function buildTestCases() {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'QA – Playwright';
   const ws = wb.addWorksheet('Test Cases');
-  const cols = [
-    ['TC ID', 14], ['Module', 22], ['Functional Area', 20], ['Journey Mapping', 26], ['Test Case Title', 40], ['Pre-conditions', 36],
-    ['Test Data', 30], ['Test Steps', 45], ['Expected Result', 40], ['Priority', 12], ['Test Type', 11], ['Persona / Role', 22],
-    ['Channel / Screen', 30], ['RFP Ref', 10], ['SRS v0.9 Ref', 11], ['LLD Ref', 10], ['Decision Ref', 11], ['Change', 9],
-    ['Original TC ID', 12], ['Actual Result', 45], ['Status', 9], ['Defect ID', 13], ['Defect Severity', 11], ['Executed By', 16],
-    ['Execution Date', 12], ['Remarks', 30],
-  ];
-  ws.columns = cols.map(([header, width]) => ({ header, width }));
+  ws.columns = COLUMNS.map(([header, width]) => ({ header, width }));
   for (const t of tcs) {
-    const r = ws.addRow([
-      t.id, modOf(t), t.area, (ref(t).j ? ref(t).j + ' · ' : '') + journeyOf(t), t.title, t.pre, t.data, steps(t.steps), t.expected, prioMap[t.priority] || t.priority,
-      t.type, personaOf(t), screenOf(t), ref(t).rfp || 'Not in BRD', ref(t).srs || 'Not in BRD', LLD, ref(t).dec || 'None specific', 'New', '-',
-      t.actual, t.status, t.defectId || '', t.status === 'Fail' ? t.severity : '', 'Playwright automation', day(t.executedAt),
-      [t.remarks, ref(t).note && 'BRD: ' + ref(t).note.replace(/^BRD:?\s*/, ''), 'Evidence: ' + t.screenshot].filter(Boolean).join('\n'),
-    ]);
+    const r = ws.addRow(columnValues(t));
     const st = r.getCell(21);
     st.font = { bold: true, color: { argb: t.status === 'Pass' ? 'FF006100' : 'FF9C0006' } };
     st.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: t.status === 'Pass' ? 'FFC6EFCE' : 'FFFFC7CE' } };
@@ -151,7 +136,7 @@ async function buildTestCases() {
   add(LEGACY ? 'Test users (Individual → Traditional Business Owner)' : 'Test users', usersText);
   add('OTP used (SIT static)', '448844 – registration email/mobile and login');
   add('Browser', 'Chromium (Playwright, headless), 1366×900');
-  add('Execution date', day(tcs[0].executedAt));
+  add('Execution date', dateRange(tcs));
   add('Total test cases', tcs.length);
   add('Positive / Negative', `${tcs.filter((t) => t.type === 'Positive').length} / ${tcs.filter((t) => t.type === 'Negative').length}`);
   add('Passed', pass);
@@ -200,13 +185,13 @@ async function buildBugs() {
 }
 
 // ------------------------------------------------------------------ Word
-const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, HeadingLevel, ShadingType, AlignmentType, PageBreak, PageOrientation } = D;
+const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType, HeadingLevel, ShadingType, AlignmentType, PageBreak, PageOrientation, TableLayoutType } = D;
 const cell = (text, opt = {}) => new TableCell({
   width: opt.w ? { size: opt.w, type: WidthType.DXA } : undefined,
   shading: opt.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: opt.fill } : undefined,
   children: String(text ?? '').split('\n').map((line) => new Paragraph({ children: [new TextRun({ text: line, bold: !!opt.bold, color: opt.color, size: opt.size || 18, font: 'Calibri' })] })),
 });
-const kvTable = (pairs, w1 = 2200, w2 = 11800) => new Table({
+const kvTable = (pairs, w1 = 2200, w2 = 11800) => new Table({ layout: TableLayoutType.FIXED,
   width: { size: w1 + w2, type: WidthType.DXA }, columnWidths: [w1, w2],
   rows: pairs.map(([k, v, o]) => new TableRow({ children: [cell(k, { bold: true, fill: 'D9E2F3', w: w1 }), cell(v, { w: w2, ...(o || {}) })] })),
 });
@@ -221,7 +206,8 @@ const img = (file, maxW = 900) => {
 const landscape = (children, title) => new Document({
   creator: 'QA – Playwright', title,
   styles: { default: { document: { run: { font: 'Calibri', size: 20 } } } },
-  sections: [{ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE, width: 16838, height: 11906 }, margin: { top: 720, bottom: 720, left: 720, right: 720 } } }, children }],
+  // docx-js swaps width and height for LANDSCAPE, so the A4 portrait size is given here (result: 16838 × 11906 landscape).
+  sections: [{ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE, width: 11906, height: 16838 }, margin: { top: 720, bottom: 720, left: 720, right: 720 } } }, children }],
 });
 const bugDetails = (t) => [
   ['Test case', `${t.id} – ${t.title}`], ['Severity / Priority', `${t.severity} / ${prioMap[t.priority] || t.priority}`, { bold: true, color: 'C00000' }],
@@ -240,12 +226,12 @@ async function buildDoc() {
     kvTable([
       ['Application', 'DPIIT Startup India – BHASKAR'], ['Environment', ENV], ['Modules', MODULES],
       ['Test users', usersText + '\nAll OTPs: SIT static code 448844.'],
-      ['Execution', `${day(tcs[0].executedAt)} · Chromium (Playwright) · 1366×900`],
+      ['Execution', `${dateRange(tcs)} · Chromium (Playwright) · 1366×900`],
       ['Result', `${tcs.length} test cases · ${pass} Pass · ${tcs.length - pass} Fail · ${bugs.length} defects logged`, { bold: true }],
       ['How to read screenshots', 'The element under test is boxed in RED. Red label "DEFECT:" = failed check; "VERIFIED:" = passed check.', { color: 'C00000', bold: true }],
     ]),
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('1. Execution summary')] }),
-    new Table({
+    new Table({ layout: TableLayoutType.FIXED,
       width: { size: 14000, type: WidthType.DXA }, columnWidths: [1600, 7000, 1300, 1200, 1100, 1800],
       rows: [
         new TableRow({ tableHeader: true, children: ['TC ID', 'Title', 'Type', 'Priority', 'Status', 'Defect ID'].map((h) => cell(h, { bold: true, fill: '1F3864', color: 'FFFFFF' })) }),
@@ -277,7 +263,7 @@ async function buildDoc() {
     ]));
     children.push(img(t.screenshot, 860));
   }
-  fs.writeFileSync(FILE('Test_Evidence.docx'), await Packer.toBuffer(landscape(children, `${MOD} Test Evidence`)));
+  await writeDocx(landscape(children, `${MOD} Test Evidence`), FILE('Test_Evidence.docx'));
 }
 
 // Bug report document: only the defects, each with what is wrong, impact, steps to reproduce and the red-boxed screenshot.
@@ -286,12 +272,12 @@ async function buildBugDoc() {
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `BHASKAR SIT – ${TITLE}: Bug Report`, bold: true, color: 'C00000' })] }),
     kvTable([
       ['Application', 'DPIIT Startup India – BHASKAR'], ['Environment', ENV], ['Modules', MODULES],
-      ['Execution', `${day(tcs[0].executedAt)} · Chromium (Playwright) · 1366×900 · OTP: SIT static code 448844`],
+      ['Execution', `${dateRange(tcs)} · Chromium (Playwright) · 1366×900 · OTP: SIT static code 448844`],
       ['Defects', `${bugs.length} (${['Critical', 'Major', 'Minor'].map((s) => `${bugs.filter((b) => b.severity === s).length} ${s}`).join(', ')}) out of ${tcs.length} test cases`, { bold: true }],
       ['How to read screenshots', 'The problem area is boxed in RED with the label "DEFECT: …".', { color: 'C00000', bold: true }],
     ]),
     new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Defect summary')] }),
-    new Table({
+    new Table({ layout: TableLayoutType.FIXED,
       width: { size: 14000, type: WidthType.DXA }, columnWidths: [1700, 6900, 1300, 1600, 1100, 1400],
       rows: [
         new TableRow({ tableHeader: true, children: ['Defect ID', 'Title', 'Severity', 'Priority', 'Status', 'TC ID'].map((h) => cell(h, { bold: true, fill: 'C00000', color: 'FFFFFF' })) }),
@@ -310,14 +296,90 @@ async function buildBugDoc() {
     children.push(new Paragraph({ spacing: { before: 120 }, children: [new TextRun({ text: 'Evidence', bold: true })] }));
     children.push(img(t.screenshot));
   }
-  fs.writeFileSync(FILE('Bug_Report.docx'), await Packer.toBuffer(landscape(children, `${MOD} Bug Report`)));
+  await writeDocx(landscape(children, `${MOD} Bug Report`), FILE('Bug_Report.docx'));
+}
+
+// Page-wise test case document (for suites whose rows carry t.page): per page the test case table, then that page's
+// bugs with description, steps to reproduce, expected / actual result and the red-boxed screenshot.
+async function buildPageDoc() {
+  const pages = [...new Set(tcs.map((t) => t.page).filter(Boolean))].sort((a, b) => (PAGE_ORDER.indexOf(a) + 1 || 99) - (PAGE_ORDER.indexOf(b) + 1 || 99));
+  if (!pages.length) return false;
+  const kind = (t) => t.category || t.type;
+  const count = (list, f) => list.filter(f).length;
+  // TC ID | Scenario | Type | Test data | Steps | Expected | Actual | Status | Bug ID – fits the 15398 twips of a landscape A4 page
+  const W = [1500, 2100, 1000, 1700, 2500, 2200, 2400, 650, 1300];
+  const sc = (text, opt = {}) => cell(text, { size: 16, ...opt });
+  const head = (labels, fill = '1F3864') => new TableRow({ tableHeader: true, children: labels.map((h, i) => sc(h, { bold: true, fill, color: 'FFFFFF', w: W[i] })) });
+  const pass = count(tcs, (t) => t.status === 'Pass');
+  const children = [
+    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `BHASKAR SIT – ${TITLE}: Test Case Document`, bold: true })] }),
+    kvTable([
+      ['Application', 'DPIIT Startup India – BHASKAR'], ['Environment', ENV], ['Scope', `Page-wise end-to-end functional testing: ${pages.join(' → ')}`],
+      ['Requirement reference', 'BRD.docx / BRD.md – IDR (Identity, profile and recognition), Release R1'],
+      ['Test users', usersText + '\nAll OTPs: SIT static code 448844. Passwords are kept in the project, not in this document.'],
+      ['Execution', `${dateRange(tcs)} · Chromium (Playwright automation) · 1366×900`],
+      ['Result', `${tcs.length} test cases · ${pass} Pass · ${tcs.length - pass} Fail · ${bugs.length} bugs`, { bold: true }],
+      ['How to read screenshots', 'The problem area is boxed with a RED rectangle and labelled "DEFECT: …".', { color: 'C00000', bold: true }],
+    ]),
+    new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Summary by page')] }),
+    new Table({ layout: TableLayoutType.FIXED,
+      width: { size: 14000, type: WidthType.DXA }, columnWidths: [3400, 1200, 1300, 1300, 1300, 1300, 1200, 1200, 1300],
+      rows: [
+        new TableRow({ tableHeader: true, children: ['Page', 'Total', 'Positive', 'Negative', 'Boundary', 'Validation', 'Pass', 'Fail', 'Bugs'].map((h) => cell(h, { bold: true, fill: '1F3864', color: 'FFFFFF' })) }),
+        ...pages.map((p) => {
+          const x = tcs.filter((t) => t.page === p);
+          return new TableRow({ children: [p, x.length, count(x, (t) => kind(t) === 'Positive'), count(x, (t) => kind(t) === 'Negative'), count(x, (t) => kind(t) === 'Boundary'),
+            count(x, (t) => kind(t) === 'Validation'), count(x, (t) => t.status === 'Pass'), count(x, (t) => t.status === 'Fail'), count(x, isBug)].map((v, i) => cell(v, { bold: i === 0 })) });
+        }),
+      ],
+    }),
+  ];
+  pages.forEach((p, pi) => {
+    const x = tcs.filter((t) => t.page === p);
+    const xb = x.filter(isBug);
+    children.push(new Paragraph({ children: [new PageBreak()] }));
+    children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(`${pi + 1}. ${p}`)] }));
+    children.push(new Paragraph({ children: [new TextRun({ text: `${x.length} test cases (${count(x, (t) => kind(t) === 'Positive')} positive, ${count(x, (t) => kind(t) === 'Negative')} negative, ${count(x, (t) => kind(t) === 'Boundary')} boundary, ${count(x, (t) => kind(t) === 'Validation')} validation) · ${count(x, (t) => t.status === 'Pass')} pass · ${count(x, (t) => t.status === 'Fail')} fail · ${xb.length} bugs`, italics: true })] }));
+    children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(`${pi + 1}.1 Test cases`)] }));
+    children.push(new Table({ layout: TableLayoutType.FIXED,
+      width: { size: W.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: W,
+      rows: [head(['TC ID', 'Scenario', 'Type', 'Test data', 'Steps', 'Expected result', 'Actual result', 'Status', 'Bug ID']),
+        ...x.map((t) => new TableRow({ children: [
+          sc(t.id, { w: W[0] }), sc(t.title, { w: W[1] }), sc(kind(t), { w: W[2] }), sc(t.data, { w: W[3] }), sc(steps(t.steps), { w: W[4] }),
+          sc(t.expected, { w: W[5] }), sc(t.actual, { w: W[6], color: t.status === 'Fail' ? 'C00000' : undefined }),
+          sc(t.status, { w: W[7], bold: true, color: t.status === 'Pass' ? '006100' : 'C00000', fill: t.status === 'Pass' ? 'C6EFCE' : 'FFC7CE' }),
+          sc(t.defectId || '-', { w: W[8], bold: !!t.defectId, color: t.defectId ? 'FF0000' : undefined }),
+        ] }))],
+    }));
+    children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: `${pi + 1}.2 Bugs found on this page (${xb.length})`, color: xb.length ? 'C00000' : undefined })] }));
+    if (!xb.length) children.push(new Paragraph('No bugs found on this page.'));
+    for (const t of xb) {
+      children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun({ text: `${t.defectId} – ${t.bugTitle || t.title}`, color: 'FF0000', bold: true })] }));
+      children.push(kvTable(bugDetails(t)));
+      children.push(new Paragraph({ spacing: { before: 120 }, children: [new TextRun({ text: 'Annotated screenshot', bold: true })] }));
+      children.push(img(t.screenshot));
+      children.push(new Paragraph({ children: [new PageBreak()] }));
+    }
+  });
+  // requirement traceability appendix
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+  children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Appendix – Requirement traceability (from BRD.docx)')] }));
+  children.push(new Table({ layout: TableLayoutType.FIXED,
+    width: { size: 14000, type: WidthType.DXA }, columnWidths: [1800, 3600, 2200, 4400, 2000],
+    rows: [new TableRow({ tableHeader: true, children: ['TC ID', 'Journey', 'RFP Ref', 'SRS / RTM / Form / BRD rule', 'Decision Ref'].map((h) => sc(h, { bold: true, fill: '1F3864', color: 'FFFFFF' })) }),
+      ...tcs.map((t) => new TableRow({ children: [sc(t.id), sc(ref(t).j || '-'), sc(ref(t).rfp || '-'), sc(ref(t).srs || '-'), sc(ref(t).dec || '-')] }))],
+  }));
+  await writeDocx(landscape(children, `${MOD} Test Case Document`), FILE('Test_Case_Document.docx'));
+  return true;
 }
 
 (async () => {
-  await buildTestCases();
-  await buildBugs().catch((e) => console.log(`BUG SHEET NOT WRITTEN (${e.code}): close it in Excel and run again`));
-  await buildBugDoc().catch((e) => console.log(`BUG DOCUMENT NOT WRITTEN (${e.code}): close it in Word and run again`));
-  await buildDoc().catch((e) => console.log(`EVIDENCE DOCUMENT NOT WRITTEN (${e.code}): close it in Word and run again`));
+  if (ONLY.has('testcases')) await buildTestCases();
+  if (ONLY.has('pagedoc')) await buildPageDoc().catch((e) => console.log(`TEST CASE DOCUMENT NOT WRITTEN (${e.code || e.message}): close it in Word and run again`));
+  // the bug sheet and bug document are written even when there are no bugs, so every run has the full set of files
+  if (ONLY.has('bugs')) await buildBugs().catch((e) => console.log(`BUG SHEET NOT WRITTEN (${e.code}): close it in Excel and run again`));
+  if (ONLY.has('bugdoc')) await buildBugDoc().catch((e) => console.log(`BUG DOCUMENT NOT WRITTEN (${e.code}): close it in Word and run again`));
+  if (ONLY.has('evidence')) await buildDoc().catch((e) => console.log(`EVIDENCE DOCUMENT NOT WRITTEN (${e.code}): close it in Word and run again`));
   console.log(`Built ${MOD}: ${tcs.length} TCs, ${bugs.length} bugs ->`, OUTDIR);
   for (const b of bugs) console.log(b.defectId, b.id, b.severity, '|', b.bugTitle || b.title, '|', String(b.actual).slice(0, 160));
 })().catch((e) => { console.error(e); process.exit(1); });

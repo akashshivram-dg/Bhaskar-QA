@@ -23,3 +23,26 @@ tbo-testing/results/*user*.json
 
 # Office lock files (created while a document is open)
 ~$*
+
+# Reports saved automatically after every test run (large, kept on this PC)
+tbo-testing/execution-reports/
+
+# Test-user log-in document (contains the SIT test password)
+tbo-testing/deliverables/Test_User_*
+
+# Playwright browser sessions and test-user details of the end-to-end suites (never commit)
+tbo-testing/results/*state*.json
+tbo-testing/results/e2e-u*.json
+tbo-testing/results/*signup*.json
+
+# exploration logs, outputs, backups and one-off patch scripts
+tbo-testing/explore/**/*.log
+tbo-testing/explore/**/*.out
+tbo-testing/explore/*.txt
+tbo-testing/explore/e2eb-backup/
+tbo-testing/explore/e2eb-recovered.js
+tbo-testing/explore/e2eb-patch*.js
+tbo-testing/explore/e2eb-splice.js
+
+# report builds written next to a file that was open in Word / Excel
+tbo-testing/deliverables/*_v2.docx

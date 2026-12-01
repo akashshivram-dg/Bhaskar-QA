@@ -1,0 +1,27 @@
+const { chromium } = require('@playwright/test');
+const L = require('../tests/lib');
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, storageState: 'results/e2eb-explore-state.json' }); const page = await ctx.newPage();
+  page.on('response', async r => { if (r.url().includes('/api/') && r.request().method()!=='GET') console.log('  API', r.request().method(), new URL(r.url()).pathname, r.status(), (await r.text().catch(()=>'')).slice(0,150)); });
+  await page.goto(L.BASE + '/register/account-type'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
+  const tbo = page.getByRole('radio', { name: /Traditional Business Owner/ });
+  console.log('card html', (await tbo.evaluate(e => e.outerHTML.replace(/class="[^"]*"/g,'').replace(/style="[^"]*"/g,''))).slice(0, 1200));
+  await tbo.hover(); await page.waitForTimeout(600);
+  console.log('tooltip?', await page.locator('[role=tooltip]').allInnerTexts());
+  await page.screenshot({ path: 'explore/shots/eb8a.png' });
+  const sc = page.getByRole('button', { name: /Save & Continue/ });
+  console.log('disabled before', await sc.isDisabled(), await sc.getAttribute('aria-disabled'));
+  await sc.click({ force: true }).catch(e => console.log('click err', e.message.slice(0,80))); await page.waitForTimeout(800); console.log('url', page.url());
+  await tbo.click(); console.log('after select', await sc.getAttribute('aria-disabled'), await tbo.getAttribute('aria-checked'));
+  await page.getByRole('radio', { name: /Mentor/ }).click();
+  console.log('checked', await page.locator('[role=radio][aria-checked=true]').allInnerTexts());
+  await page.getByRole('radio', { name: /Mentor/ }).click();
+  console.log('after toggle same card', await page.locator('[role=radio][aria-checked=true]').count());
+  await page.getByRole('radio', { name: /Traditional Business Owner/ }).click();
+  await page.getByRole('button', { name: 'Do it later' }).click(); await page.waitForTimeout(4000);
+  console.log('do it later ->', page.url());
+  console.log((await page.locator('body').innerText()).slice(0, 400).replace(/\n/g,' | '));
+  await page.goto(L.BASE + '/register/account-type'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500);
+  console.log('reopen checked', await page.locator('[role=radio][aria-checked=true]').allInnerTexts(), page.url());
+  await b.close();
+})();

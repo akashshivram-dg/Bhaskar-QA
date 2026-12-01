@@ -1,0 +1,9 @@
+{
+  "TC_E2E_PER_142": { "duplicateOf": "TC_E2E_PER_006" },
+  "TC_E2E_PER_143": { "duplicateOf": "TC_E2E_PER_006" },
+  "TC_E2E_PRF_013": { "duplicateOf": "TC_E2E_PER_006" },
+  "TC_E2E_PER_081": { "duplicateOf": "TC_E2E_PER_005" },
+  "TC_E2E_PRF_012": { "duplicateOf": "TC_E2E_PRF_011" },
+  "TC_E2E_LOG_037": { "duplicateOf": "TC_E2E_PER_019" },
+  "TC_E2E_PRF_034": { "duplicateOf": "TC_E2E_PER_130" }
+}
