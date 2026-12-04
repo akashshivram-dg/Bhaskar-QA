@@ -46,3 +46,7 @@ tbo-testing/explore/e2eb-splice.js
 
 # report builds written next to a file that was open in Word / Excel
 tbo-testing/deliverables/*_v2.docx
+
+# retest working files: account states, request/response captures, logs (keep only the results file)
+tbo-testing/retest/out/*
+!tbo-testing/retest/out/retest-results.jsonl
