@@ -21,6 +21,8 @@ const D = require('./report-data');
 const RUNS_DIR = path.join(D.ROOT, 'execution-reports');
 const BUILD = path.join(__dirname, 'build-reports.js');
 const BUILD_DATEWISE = path.join(__dirname, 'build-execution-report.js');
+// suites that also keep their documents in their own folder of the project (TC prefix -> folder)
+const MODULE_FOLDERS = { SCH: path.join(D.ROOT, '..', 'Scheme Management') };
 const SUITES = ['TBO', 'ORG', 'E2E'];
 const suiteOf = (id) => (['TBO', 'INV'].includes(D.prefixOf(id)) ? 'TBO' : D.prefixOf(id));
 const suiteSort = (a, b) => (SUITES.indexOf(a) + 1 || 99) - (SUITES.indexOf(b) + 1 || 99);
@@ -192,6 +194,14 @@ function saveRunReports(o) {
     if (!r.ok) lines.push('  date-wise report: build failed');
     lines.push(...notes(r.out).map((l) => `  ${l}`));
     lines.push(`Deliverables refreshed: ${suites.map((m) => `${m}_*`).join(', ')}, Execution_Report_Datewise.xlsx, Execution_Report.html, All_Test_Cases.xlsx`);
+  }
+  // 6. suites with their own project folder get all their documents there as well (e.g. "Scheme Management")
+  for (const m of suites.filter((x) => MODULE_FOLDERS[x])) {
+    const dir = MODULE_FOLDERS[m];
+    build(['--module', m, '--out', dir], `${m} folder`, lines);
+    const t = node([path.join(__dirname, 'build-load-times.js'), '--suite', m, '--out', dir]);
+    if (!t.ok) lines.push(`  ${m} load-time report: build failed`);
+    lines.push(`${path.basename(dir)} folder updated: ${m}_Test_Cases.xlsx, ${m}_Bug_Report.xlsx / .docx, ${m}_Test_Evidence.docx, ${m}_Load_Times.html / .xlsx – ${rel(dir)}\\`);
   }
   return { dir: dayDir, runDir, lines, rows: s.n, bugs: s.bugs.length };
 }

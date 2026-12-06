@@ -1,0 +1,173 @@
+{
+ "TC_SCH_011": {
+  "bugTitle": "80-IAC pages without a session show \"The 80-IAC application could not be opened.\" instead of the log-in page",
+  "severity": "Minor",
+  "bugDescription": "Opening https://sit.bhaskardev.in/recognition-apply/80-iac/apply (and /recognition-apply/80-iac) in a browser that has no Startup India session does not redirect to the log-in page, as /profile/services does (TC_SCH_010). The page shows the 80-IAC step list with \"The 80-IAC application could not be opened.\" and \"Try again\" (status page: \"Your 80-IAC status could not be loaded.\") and the toast \"Your session has ended. Please log in again.\"; GET /api/v1/scm/80iac/application answers 401. \"Try again\" repeats the 401 and there is no log-in link in the page body. Protected pages should send a user without a session to the log-in page and bring him back afterwards.",
+  "impact": "A startup that opens the 80-IAC application from a bookmark, an e-mail link or after logging out lands on an error page and has to find the log-in on its own; it looks like the application is broken.",
+  "reproSteps": [
+   "Open a new private browser window (no Startup India session)",
+   "Open https://sit.bhaskardev.in/recognition-apply/80-iac/apply",
+   "Wait 15 seconds",
+   "Observe: no log-in page; the step list with \"The 80-IAC application could not be opened.\" and \"Try again\"; network GET /api/v1/scm/80iac/application → 401",
+   "For comparison open https://sit.bhaskardev.in/profile/services in the same window: it goes to the log-in page"
+  ],
+  "testUser": "No session (new browser)"
+ },
+ "TC_SCH_012": {
+  "bugTitle": "Intermittent: coming back after the 15-minute session cookie ran out, the 80-IAC pages show \"could not be opened / could not be loaded\" and \"Your session has ended\" instead of renewing the session (the dashboard renews it)",
+  "severity": "Minor",
+  "bugDescription": "The SIT session cookie BHASKAR_SESSION lives 15 minutes, the refresh cookie BHASKAR_REFRESH 2 hours. When a user comes back after the session cookie ran out (tab closed, or a bookmark / e-mail link to the application), the 80-IAC pages call the SCM API (GET /api/v1/scm/80iac/application, /api/v1/scm/80iac/status, /api/v1/scm/me/schemes) in parallel with GET /api/v1/me; the SCM call is answered 401 before /api/v1/me and /api/v1/auth/session renew the session, and the page is not retried. Result: \"The 80-IAC application could not be opened.\" (form), \"Your 80-IAC status could not be loaded.\" (status page) or \"Your scheme statuses could not be loaded. Please refresh the page.\" (Services), each with the toast \"Your session has ended. Please log in again.\" The session is in fact valid: \"Try again\" or a reload opens the page, and the dashboard opens without any error in the same situation. Either the session is renewed (as on the dashboard) or, if it has ended, the log-in page should be shown – not an error with a wrong message. It is a race between the SCM call and the session renewal: most tries on 06 Dec 2026 failed, but in some the session was renewed first and the page opened normally.",
+  "impact": "Startups returning to their 80-IAC application or to Services see an error and are told their session ended although it did not; some will log in again or think the application is lost.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (e-mail and password from .env SCHEME_USER / SCHEME_PASS, OTP 448844); the dashboard opens",
+   "Close the tab; after more than 15 minutes (or at once, after deleting only the cookie BHASKAR_SESSION of sit.bhaskardev.in in the browser developer tools, keeping BHASKAR_REFRESH) open https://sit.bhaskardev.in/recognition-apply/80-iac (or /recognition-apply/80-iac/apply) directly",
+   "Observe (not on every try – it is a race): \"Your 80-IAC status could not be loaded.\" (form: \"The 80-IAC application could not be opened.\") with \"Try again\" and the toast \"Your session has ended. Please log in again.\"; network GET /api/v1/scm/80iac/status → 401 while GET /api/v1/me → 200 and GET /api/v1/auth/session → 200",
+   "Click \"Try again\": the page opens without a new log-in; repeat the steps if the page opened at once"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)"
+ },
+ "TC_SCH_022": {
+  "bugTitle": "80-IAC Step 1: Website \"https://kaverirobotics\" without a domain extension is accepted",
+  "severity": "Minor",
+  "bugDescription": "The Website check of Step 1 \"Entity and innovation\" only looks at the beginning of the value (\"Start with http://, https:// or www.; up to 300 characters.\"). \"abc\", \"ftp://…\" and addresses with a space are refused, but an address without any domain extension (https://kaverirobotics) passes without a message and the form sends it with the draft (PUT /api/v1/scm/80iac/application). The website is part of the application reviewed by DPIIT and the Inter-Ministerial Board.",
+  "impact": "Startups can submit web addresses that do not exist; evaluators cannot open the startup's website.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (OTP 448844)",
+   "Click Services, then \"Continue application\" (or \"Apply Now\") on Income Tax Exemption (80-IAC), then \"Continue\" / \"Apply now\"",
+   "On Step 1 \"Entity and innovation\" enter Website = https://kaverirobotics and Field of innovation = Autonomous warehouse robots with vision-based picking for small manufacturers.",
+   "Click \"Save and continue\"",
+   "Observe: no message under Website; the browser sends PUT /api/v1/scm/80iac/application with website \"https://kaverirobotics\" (the automated test stopped the request, so the server-side check was not reached)"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "Screenshot note: the red \"Network error. Please check your connection.\" message at the top right is caused by the test, which blocks the save so that the invalid value is not stored on SIT. The defect is that the form accepted the value without a validation message and tried to save it."
+ },
+ "TC_SCH_024": {
+  "bugTitle": "80-IAC Step 1: Field of innovation accepts a value made only of special characters (\"@@@###$$$%%%\")",
+  "severity": "Minor",
+  "bugDescription": "Field of innovation * is checked only for being empty and for 2–200 characters. A value without any letter or digit (\"@@@###$$$%%%\") passes and the form sends it with the draft (PUT /api/v1/scm/80iac/application). The same build already refuses shareholder names without letters (\"Name: Use letters in the name.\", TC_SCH_046), so the rule exists in the form but is not applied here.",
+  "impact": "Meaningless innovation descriptions can reach DPIIT and the Inter-Ministerial Board, who rate the application on this field.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (OTP 448844)",
+   "Click Services, then \"Continue application\" on Income Tax Exemption (80-IAC), then \"Continue\"; click \"Entity and innovation\" in the step list if the form opens on a later step",
+   "Clear Field of innovation and type @@@###$$$%%%",
+   "Click \"Save and continue\"",
+   "Observe: no message; the browser sends PUT /api/v1/scm/80iac/application with fieldOfInnovation \"@@@###$$$%%%\" (stopped by the automated test)"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "Screenshot note: the red \"Network error. Please check your connection.\" message at the top right is caused by the test, which blocks the save so that the invalid value is not stored on SIT. The defect is that the form accepted the value without a validation message and tried to save it."
+ },
+ "TC_SCH_043": {
+  "bugTitle": "80-IAC Step 3 Shareholding: DIN / DPIN is not checked – \"1234\", \"ABCDEFGH\" and a 21-digit number are accepted",
+  "severity": "Major",
+  "bugDescription": "For an Individual shareholder the DIN / DPIN is mandatory (\"DIN / DPIN: Required for an individual.\"), but its format is not checked: \"1234\", \"ABCDEFGH\" and \"123456789012345678901\" pass without a message and the form sends them with the draft (PUT /api/v1/scm/80iac/application). A DIN (Director Identification Number) or DPIN is an 8-digit number issued by MCA; the field allows any text up to 21 characters, and the hint under the table now says \"DIN / DPIN is needed for an individual (up to 21 characters)\".",
+  "impact": "Directors and partners cannot be verified against MCA from the application; wrong or made-up identification numbers reach DPIIT and the Inter-Ministerial Board.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (OTP 448844)",
+   "Click Services, then \"Continue application\" on Income Tax Exemption (80-IAC), then \"Continue\"; click \"Shareholding\" in the step list",
+   "In \"Shareholding pattern as per MoA\" row 1 (Holder type Individual, Name Rohit Sharma, Share % 70, Director elsewhere No) set DIN / DPIN = ABCDEFGH (then 1234, then 123456789012345678901)",
+   "Keep row 2 (Anita Rao, DIN 09876544, 30%, Yes, 1) and the current pattern (60% / 40%) valid",
+   "Click \"Save and continue\"",
+   "Observe: no message for DIN / DPIN; the browser sends PUT /api/v1/scm/80iac/application with dinDpin \"ABCDEFGH\" (stopped by the automated test)"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "BA to confirm the intended format: the page hint allows up to 21 characters, MCA issues DIN / DPIN as 8-digit numbers.\nScreenshot note: the red \"Network error. Please check your connection.\" message at the top right is caused by the test, which blocks the save so that the invalid value is not stored on SIT. The defect is that the form accepted the value without a validation message and tried to save it."
+ },
+ "TC_SCH_047": {
+  "bugTitle": "80-IAC Step 3 Shareholding: the same shareholder (same name and DIN) can be entered twice in one table",
+  "severity": "Minor",
+  "bugDescription": "In \"Shareholding pattern as per MoA\" two rows for the same individual (Rohit Sharma, DIN 09876543, 70% + 30%) are accepted: the total is 100%, no duplicate message is shown and the form sends the draft (PUT /api/v1/scm/80iac/application). A shareholding pattern lists each holder once; a person can hold only one DIN.",
+  "impact": "The shareholding pattern submitted to DPIIT can be wrong (one holder counted twice, other holders hidden) without any warning.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (OTP 448844)",
+   "Click Services, then \"Continue application\" on Income Tax Exemption (80-IAC), then \"Continue\"; click \"Shareholding\" in the step list",
+   "In \"Shareholding pattern as per MoA\" set row 1: Individual, Rohit Sharma, DIN 09876543, 70%, Director elsewhere No",
+   "Set row 2 to the same person: Individual, Rohit Sharma, DIN 09876543, 30%, Director elsewhere No",
+   "Click \"Save and continue\"",
+   "Observe: no message; Total 100%; the browser sends PUT /api/v1/scm/80iac/application (stopped by the automated test)"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "Screenshot note: the red \"Network error. Please check your connection.\" message at the top right is caused by the test, which blocks the save so that the invalid value is not stored on SIT. The defect is that the form accepted the value without a validation message and tried to save it."
+ },
+ "TC_SCH_054": {
+  "bugTitle": "80-IAC Step 4: \"Formed by splitting up or reconstruction of an existing business? = Yes\" is accepted without any eligibility check or warning",
+  "severity": "Major",
+  "bugDescription": "Step 4 \"Declarations and CA certificate\" asks \"Formed by splitting up or reconstruction of an existing business? *\". Answering \"Yes\" (with the CA certificate and CA membership number 123456 present) gives no message or warning; \"Save and continue\" sends the draft with formedBySplitting = YES (PUT /api/v1/scm/80iac/application) and the form moves on to Step 5. A startup formed by splitting up or reconstructing an existing business is not an eligible start-up for the 80-IAC deduction (Income Tax Act s.80-IAC), and the BRD treats the same condition as a fixed eligibility check for recognition (BR-14-05, DEC-ALL-005). Whether the final Submit refuses it was not tested (the application is submitted only once, by the tester).",
+  "impact": "Ineligible startups can complete and submit an 80-IAC application; DPIIT and the Inter-Ministerial Board have to reject them by hand, and the startup learns it was never eligible only after the review.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (e-mail and password from .env SCHEME_USER / SCHEME_PASS, OTP 448844)",
+   "Click Services in the side bar, then \"Continue application\" (or \"Apply Now\") on Income Tax Exemption (80-IAC), then \"Continue\" / \"Apply now\"",
+   "Click \"Declarations and CA certificate\" in the step list",
+   "Choose \"Yes\" for \"Formed by splitting up or reconstruction of an existing business?\"; keep CA certificate sch-ca-certificate.pdf and CA membership number 123456",
+   "Click \"Save and continue\"",
+   "Observe: no eligibility message; the browser sends PUT /api/v1/scm/80iac/application with formedBySplitting \"YES\" (stopped by the automated test) and the form would open Step 5"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "BA to confirm whether \"Yes\" should stop the application at this step or at Submit; the IDR BRD has no 80-IAC rules.\nScreenshot note: the red \"Network error. Please check your connection.\" message at the top right is caused by the test, which blocks the save so that the invalid value is not stored on SIT. The defect is that the form accepted the value without a validation message and tried to save it."
+ },
+ "TC_SCH_066": {
+  "bugTitle": "80-IAC Step 6: revenue above the startup turnover limit (₹250 crore, even 999999999999999) is accepted without any check",
+  "severity": "Major",
+  "bugDescription": "Step 6 \"Accounts and returns\" checks the revenue only for \"0 or more, up to 2 decimals\". FY 2025-26 Revenue (INR) = 2500000000 (₹250 crore) passes without a message and \"Save and continue\" sends it with the draft (PUT /api/v1/scm/80iac/application); there is no upper limit at all (999999999999999 is accepted too). A company with a turnover above the limit is no longer a startup: BRD BR-14-04 caps the turnover at ₹200 crore in any financial year since incorporation (DeepTech ₹300 crore), and s.80-IAC allows the deduction only to an eligible start-up (turnover up to ₹100 crore).",
+  "impact": "Applications of entities that are no longer startups reach DPIIT and the IMB; obviously wrong amounts (typing errors with extra digits) are not caught either.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (e-mail and password from .env SCHEME_USER / SCHEME_PASS, OTP 448844)",
+   "Click Services in the side bar, then \"Continue application\" (or \"Apply Now\") on Income Tax Exemption (80-IAC), then \"Continue\" / \"Apply now\"",
+   "Click \"Accounts and returns\" in the step list",
+   "In \"Financial year 2025-26\" set Revenue (INR) = 2500000000; keep the other values (2024-25: 250000 / -180000; 2025-26 profit or loss -250000) and the attached documents",
+   "Click \"Save and continue\"",
+   "Observe: no message; the browser sends PUT /api/v1/scm/80iac/application with revenue 2500000000 (stopped by the automated test) and the form would open Step 7"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "BA to confirm the limit for 80-IAC (IT Act ₹100 crore; BRD recognition limit ₹200 crore).\nScreenshot note: the red \"Network error. Please check your connection.\" message at the top right is caused by the test, which blocks the save so that the invalid value is not stored on SIT. The defect is that the form accepted the value without a validation message and tried to save it."
+ },
+ "TC_SCH_086": {
+  "bugTitle": "My Applications does not list the submitted 80-IAC application (only \"Startup recognition\" is shown)",
+  "severity": "Major",
+  "bugDescription": "My Applications says \"Every application of your organisation across recognition, schemes, funding, programmes and challenges.\", but for a startup with a submitted 80-IAC application (P041226000010, submitted on 05 Dec 2026, shown correctly on the 80-IAC status page and as \"Submitted\" on Services) the table has one row only: \"Startup recognition\" (Approved). The 80-IAC application has no row, so its status, remarks and last update cannot be followed from My Applications; the dashboard tile \"Active applications\" shows 00 for the same reason (TC_SCH_087). UJ-IDR-15 / UJ-IDR-09: My Applications and the Home tiles show the applications with their status (RTM-0018, RTM-0182).",
+  "impact": "Startups cannot track their 80-IAC application where they track every other application; the dashboard reports no active application while one is with DPIIT.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HX (e-mail and password from .env SCHEME_APPLIED_USER / SCHEME_APPLIED_PASS, OTP 448844)",
+   "Click Services: the Income Tax Exemption (80-IAC) card shows \"Submitted\", \"Application P041226000010\", \"View status\"",
+   "Click \"My Applications\" in the side bar",
+   "Observe: one row \"Startup recognition … Approved\"; no row for the 80-IAC application P041226000010"
+  ],
+  "testUser": "OI-1226-0001HX / log-in e-mail in .env (SCHEME_APPLIED_USER)"
+ },
+ "TC_SCH_087": {
+  "duplicateOf": "TC_SCH_086",
+  "remarks": "Same cause: the submitted 80-IAC application is not counted – dashboard \"Active applications 00\", \"1 in all\" (the recognition only)."
+ },
+ "TC_SCH_079": {
+  "duplicateOf": "TC_SCH_086",
+  "remarks": "Checked right after the real submission on the main account."
+ },
+ "TC_SCH_088": {
+  "bugTitle": "The 80-IAC application gets the same reference number as the startup's recognition application (P041226000010 / P041226000009)",
+  "severity": "Major",
+  "bugDescription": "For Nilgiri Healthtech (OI-1226-0001HX) the recognition application page (Dashboard > \"View certificate\") shows \"Reference number P041226000010\", and the 80-IAC application status page shows the same \"Reference number P041226000010\". The same happens for Kaveri Robotics (OI-1226-0001HW): its new 80-IAC draft was given P041226000009, the reference of its recognition application. GET /api/v1/scm/80iac/application returns referenceNumber equal to entity.recognitionReference, so the 80-IAC reference appears to be copied instead of generated. Two different applications cannot be told apart by their reference (status search by application reference, UJ-IDR-04 BR-04-05; \"Search by reference\" in My Applications).",
+  "impact": "Startups, helpdesk and DPIIT officers quoting a reference number cannot know which application is meant; a status search by reference can return the wrong application.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HX (OTP 448844)",
+   "On the dashboard click \"View certificate\" on the Startup recognition card and note \"Reference number\" (P041226000010)",
+   "Click Services, then \"View status\" on Income Tax Exemption (80-IAC)",
+   "Observe: the 80-IAC application has the same \"Reference number\" P041226000010"
+  ],
+  "testUser": "OI-1226-0001HX / log-in e-mail in .env (SCHEME_APPLIED_USER)"
+ },
+ "TC_SCH_089": {
+  "bugTitle": "Idle time-out is 15 minutes, not the 30 minutes of BR-05-10: the 80-IAC form warns at 14 minutes and logs out at 15, and the step being typed is lost",
+  "severity": "Minor",
+  "bugDescription": "With the 80-IAC form open on Step 1 and Field of innovation changed (not saved), and no activity afterwards, the dialog \"Your session is about to end – Your session will expire in 1 minute. Choose \"Stay logged in\" to go on working.\" (Log out / Stay logged in) appears after 14 minutes, and after 15 minutes the application calls POST /api/v1/auth/logout and shows the log-in page. The typed text is not saved as a draft. BR-05-10 sets the defaults to idle 30 minutes, warning 1 minute before, absolute 720 minutes (timeouts are a DPIIT Security policy setting, RFP §8.15.1 req 3). The warning itself works as required; the time-out value is half the BRD default.",
+  "impact": "Startups filling the 7-step 80-IAC application often leave it to fetch a CA certificate, ITR acknowledgement or board resolution; after 15 minutes away they are logged out and lose what they typed on the open step.",
+  "reproSteps": [
+   "Open https://sit.bhaskardev.in and log in as OI-1226-0001HW (e-mail and password from .env SCHEME_USER / SCHEME_PASS, OTP 448844)",
+   "Click Services, then \"Continue application\" on Income Tax Exemption (80-IAC), then \"Continue\"; click \"Entity and innovation\" in the step list",
+   "Add \" Edited, not saved yet.\" to Field of innovation; do not click any button",
+   "Do not touch the browser for 15 minutes",
+   "Observe at 14 minutes: \"Your session is about to end … expire in 1 minute\" with \"Log out\" / \"Stay logged in\"",
+   "Observe at 15 minutes: POST /api/v1/auth/logout → 204 and the log-in page; no PUT /api/v1/scm/80iac/application was sent before, so the edit of Field of innovation is lost"
+  ],
+  "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
+  "remarks": "BRD-versus-SIT difference: BA to confirm the idle time-out (BR-05-10 default 30 minutes) and whether the open step should be saved as a draft before the automatic log-out."
+ }
+}

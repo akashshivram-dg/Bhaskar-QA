@@ -254,6 +254,103 @@
         "clear": true,
         "showReuseMessage": false
       }
+    },
+    {
+      "label": "BHASKAR: Scheme Management – main journey with Submit (watch in the browser)",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "schemejourney",
+        "--watch"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Scheme Management – 80-IAC (watch in the browser, load times)",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "scheme",
+        "--watch"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Scheme Management – 80-IAC (fast, hidden browser)",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "scheme"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Open the Scheme Management folder",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "schemefolder"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Open the load-time report",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "loadtimes"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
     }
   ],
   "inputs": [
