@@ -50,3 +50,17 @@ tbo-testing/deliverables/*_v2.docx
 # retest working files: account states, request/response captures, logs (keep only the results file)
 tbo-testing/retest/out/*
 !tbo-testing/retest/out/retest-results.jsonl
+
+# Project_Testing: secrets, credentials, browser sessions and run outputs (kept on this PC)
+Project_Testing/node_modules/
+Project_Testing/.env
+Project_Testing/Login_Credentials/*
+!Project_Testing/Login_Credentials/README.md
+Project_Testing/Test_Data/accounts.local.json
+Project_Testing/Test_Data/.auth/
+Project_Testing/Execution_Reports/*
+!Project_Testing/Execution_Reports/README.md
+Project_Testing/test-results/
+!Project_Testing/Test_Data/fixtures/*.pdf
+!Project_Testing/Test_Data/fixtures/*.png
+!Project_Testing/.env.example

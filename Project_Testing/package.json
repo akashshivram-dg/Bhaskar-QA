@@ -1,0 +1,30 @@
+{
+  "name": "bhaskar-project-testing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BHASKAR SIT end-to-end Playwright framework (POM) with date-wise page-wise Excel, DOCX and HTML reports",
+  "scripts": {
+    "test": "node run.js all",
+    "test:e2e": "node run.js e2e",
+    "test:registration": "node run.js registration",
+    "test:otp": "node run.js otp",
+    "test:login": "node run.js login",
+    "test:forgot": "node run.js forgot",
+    "test:persona": "node run.js persona",
+    "test:dashboard": "node run.js dashboard",
+    "test:sidebar": "node run.js sidebar",
+    "test:headless": "node run.js all --headless",
+    "test:failed": "node run.js failed",
+    "credentials": "node tools/build-credentials.js",
+    "commands-doc": "node tools/build-commands-doc.js",
+    "inspect": "node tools/inspect-app.js",
+    "report": "node report-tools/build-run-reports.js --latest"
+  },
+  "dependencies": {
+    "@playwright/test": "1.65.0",
+    "docx": "^9.5.0",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "image-size": "^1.1.1"
+  }
+}

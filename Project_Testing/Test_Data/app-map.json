@@ -1,0 +1,623 @@
+{
+ "inspectedAt": "2026-12-04T10:06:21.117Z",
+ "base": "https://sit.bhaskardev.in",
+ "pages": {
+  "registration": {
+   "url": "/register",
+   "title": "Every user in India's startup ecosystem, one account away",
+   "fields": [
+    {
+     "label": "First Name *",
+     "tag": "input",
+     "type": "text",
+     "id": "reg-first-name",
+     "name": "",
+     "placeholder": "",
+     "autocomplete": "given-name",
+     "required": true,
+     "maxLength": null,
+     "disabled": false
+    },
+    {
+     "label": "Middle Name",
+     "tag": "input",
+     "type": "text",
+     "id": "reg-middle-name",
+     "name": "",
+     "placeholder": "",
+     "autocomplete": "additional-name",
+     "required": false,
+     "maxLength": null,
+     "disabled": false
+    },
+    {
+     "label": "Last Name *",
+     "tag": "input",
+     "type": "text",
+     "id": "reg-last-name",
+     "name": "",
+     "placeholder": "",
+     "autocomplete": "family-name",
+     "required": true,
+     "maxLength": null,
+     "disabled": false
+    },
+    {
+     "label": "Email ID *",
+     "tag": "input",
+     "type": "email",
+     "id": "reg-email",
+     "name": "",
+     "placeholder": "abc@example.com",
+     "autocomplete": "email",
+     "required": true,
+     "maxLength": null,
+     "disabled": false
+    },
+    {
+     "label": "Mobile Number *",
+     "tag": "input",
+     "type": "tel",
+     "id": "reg-mobile",
+     "name": "",
+     "placeholder": "10-digit Number",
+     "autocomplete": "tel-national",
+     "required": true,
+     "maxLength": 10,
+     "disabled": false
+    },
+    {
+     "label": "Password *",
+     "tag": "input",
+     "type": "password",
+     "id": "reg-password",
+     "name": "",
+     "placeholder": "Enter password",
+     "autocomplete": "new-password",
+     "required": true,
+     "maxLength": 16,
+     "disabled": false
+    },
+    {
+     "label": "Confirm Password *",
+     "tag": "input",
+     "type": "password",
+     "id": "reg-confirm-password",
+     "name": "",
+     "placeholder": "Confirm password",
+     "autocomplete": "new-password",
+     "required": true,
+     "maxLength": 16,
+     "disabled": false
+    },
+    {
+     "label": "I agree to the Terms & Conditions (opens in a new tab)",
+     "tag": "input",
+     "type": "checkbox",
+     "id": "signup-terms",
+     "name": "",
+     "placeholder": "",
+     "autocomplete": "",
+     "required": false,
+     "maxLength": null,
+     "disabled": false
+    }
+   ],
+   "buttons": [
+    "Individual Account for yourself",
+    "Organisation Account for your organisation",
+    "Send OTP",
+    "Show password",
+    "Submit",
+    "Log in"
+   ],
+   "links": [
+    {
+     "text": "Privacy Policy (opens in a new tab)",
+     "href": "/privacy-policy"
+    },
+    {
+     "text": "Terms & Conditions (opens in a new tab)",
+     "href": "/terms-and-conditions"
+    }
+   ]
+  },
+  "login": {
+   "url": "https://auth-sit.bhaskardev.in/realms/bhaskar/protocol/openid-connect/auth?client_id=bhaskar-web&redirect_uri=https%3A%2F%2Fsit.bhaskardev.in%2Fapi%2Fv1%2Fauth%2Fcallback&response_type=code&scope=openid&state=6Dk4NcIrzpVznUUdemCCOgiWKcMKYA0iZktHap-WaO8&nonce=r1DK2knS-KXVkTuabMoZnBwi1MjvafRcssRBv7m4hDU&code_challenge=YdxqhSaobxh0MWoPDy984XWXdCXxRrR8xhHtrTqV8rc&code_challenge_method=S256",
+   "title": "Login To Your Startup India Account",
+   "fields": [
+    {
+     "label": "Email ID*",
+     "tag": "input",
+     "type": "text",
+     "id": "username",
+     "name": "username",
+     "placeholder": "sanya@gmail.com",
+     "autocomplete": "username",
+     "required": true,
+     "maxLength": null,
+     "disabled": false
+    },
+    {
+     "label": "Password*",
+     "tag": "input",
+     "type": "password",
+     "id": "password",
+     "name": "password",
+     "placeholder": "",
+     "autocomplete": "current-password",
+     "required": true,
+     "maxLength": null,
+     "disabled": false
+    },
+    {
+     "label": "",
+     "tag": "input",
+     "type": "submit",
+     "id": "kc-login",
+     "name": "login",
+     "placeholder": "",
+     "autocomplete": "",
+     "required": false,
+     "maxLength": null,
+     "disabled": false
+    }
+   ],
+   "buttons": [
+    "English",
+    "Show password",
+    "Unable to Log in?",
+    "Log in →",
+    "Close"
+   ],
+   "links": [
+    {
+     "text": "Register Now →",
+     "href": "https://sit.bhaskardev.in/register"
+    },
+    {
+     "text": "Click here",
+     "href": "/realms/bhaskar/login-actions/reset-credentials?client_id=bhaskar-web&tab_id=9qkboMnCmMs&client_data=eyJydSI6Imh0dHBzOi8vc2l0LmJoYXNrYXJkZXYuaW4vYXBpL3YxL2F1dGgvY2FsbGJhY2siLCJydCI6ImNvZGUiLCJzdCI6IjZEazROY0lyenBWem5VVWRlbUNDT2dpV0tjTUtZQTBpWmt0SGFwLVdhTzgifQ"
+    },
+    {
+     "text": "click here",
+     "href": "https://sit.bhaskardev.in/bhaskar-login?view=enable"
+    },
+    {
+     "text": "Click here",
+     "href": "https://sit.bhaskardev.in/bhaskar-login?view=forgot-login-id"
+    },
+    {
+     "text": "Login with Google",
+     "href": "/realms/bhaskar/broker/google/login?client_id=bhaskar-web&tab_id=9qkboMnCmMs&client_data=eyJydSI6Imh0dHBzOi8vc2l0LmJoYXNrYXJkZXYuaW4vYXBpL3YxL2F1dGgvY2FsbGJhY2siLCJydCI6ImNvZGUiLCJzdCI6IjZEazROY0lyenBWem5VVWRlbUNDT2dpV0tjTUtZQTBpWmt0SGFwLVdhTzgifQ&session_code=aWbNufda3vmNJrlTS0vfVRJPqrVCGZcl1aBQgVfJXW4"
+    },
+    {
+     "text": "Register",
+     "href": "https://sit.bhaskardev.in/register"
+    }
+   ]
+  },
+  "enable_account": {
+   "url": "/bhaskar-login?view=enable",
+   "title": "Enable Your Account",
+   "fields": [],
+   "buttons": [
+    "Back to Login"
+   ],
+   "links": [
+    {
+     "text": "Contact the helpdesk →",
+     "href": "/contact-us"
+    }
+   ]
+  },
+  "forgot_login_id": {
+   "url": "/bhaskar-login?view=forgot-login-id",
+   "title": "Forgot Login ID",
+   "fields": [
+    {
+     "label": "Registered mobile number *",
+     "tag": "input",
+     "type": "tel",
+     "id": "forgot-id-mobile",
+     "name": "",
+     "placeholder": "9876543210",
+     "autocomplete": "tel-national",
+     "required": true,
+     "maxLength": 10,
+     "disabled": false
+    },
+    {
+     "label": "Captcha *",
+     "tag": "input",
+     "type": "text",
+     "id": "_r_0_",
+     "name": "",
+     "placeholder": "Enter the characters",
+     "autocomplete": "off",
+     "required": true,
+     "maxLength": 20,
+     "disabled": false
+    }
+   ],
+   "buttons": [
+    "Get a new captcha",
+    "Send OTP →",
+    "Back to Login"
+   ],
+   "links": [
+    {
+     "text": "Contact us",
+     "href": "/contact-us"
+    }
+   ]
+  },
+  "dashboard_individual": {
+   "account": "IN-1126-1000CF",
+   "sidebar": [
+    {
+     "text": "Applications 0",
+     "href": "/profile/applications"
+    },
+    {
+     "text": "Dashboard",
+     "href": "/profile/dashboard"
+    },
+    {
+     "text": "Worklist",
+     "href": "/profile/worklist"
+    },
+    {
+     "text": "My Applications",
+     "href": "/profile/applications"
+    },
+    {
+     "text": "My network",
+     "href": "/network/connections"
+    },
+    {
+     "text": "Services",
+     "href": "/profile/services"
+    },
+    {
+     "text": "My Documents",
+     "href": "/profile/my-documents"
+    },
+    {
+     "text": "My Programmes",
+     "href": "#"
+    },
+    {
+     "text": "Host a Programme",
+     "href": "#"
+    },
+    {
+     "text": "Service Catalogue",
+     "href": "/profile/service-catalogue"
+    },
+    {
+     "text": "My engagement requests",
+     "href": "/profile/engagement-requests"
+    },
+    {
+     "text": "My Services",
+     "href": "/profile/my-services"
+    },
+    {
+     "text": "Forms for me",
+     "href": "#"
+    },
+    {
+     "text": "My form submissions",
+     "href": "/profile/logo-applications"
+    },
+    {
+     "text": "Raise a Query",
+     "href": "/contact-us"
+    }
+   ],
+   "accountMenu": [
+    "Startup India Profile",
+    "Manage Personas",
+    "Change password",
+    "Account settings",
+    "Log out"
+   ],
+   "sidebarPages": {
+    "/profile/applications": {
+     "menu": "Applications 0",
+     "url": "/profile/applications",
+     "heading": "My Applications",
+     "buttons": [
+      "Filter by status"
+     ],
+     "fields": 1
+    },
+    "/profile/dashboard": {
+     "menu": "Dashboard",
+     "url": "/profile/dashboard",
+     "heading": "Hi Ravi TBOOwner!",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/worklist": {
+     "menu": "Worklist",
+     "url": "/profile/worklist",
+     "heading": "Worklist",
+     "buttons": [
+      "Open",
+      "Completed"
+     ],
+     "fields": 3
+    },
+    "/network/connections": {
+     "menu": "My network",
+     "url": "/network/connections",
+     "heading": "My connections",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/services": {
+     "menu": "Services",
+     "url": "/profile/services",
+     "heading": "Government Schemes",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/my-documents": {
+     "menu": "My Documents",
+     "url": "/profile/my-documents",
+     "heading": "My Documents",
+     "buttons": [
+      "Upload",
+      "Filter documents"
+     ],
+     "fields": 1
+    },
+    "/profile/service-catalogue": {
+     "menu": "Service Catalogue",
+     "url": "/profile/service-catalogue",
+     "heading": "Service Catalogue",
+     "buttons": [
+      "Startup offers",
+      "Service providers",
+      "Partner with Us",
+      "Clear filters"
+     ],
+     "fields": 7
+    },
+    "/profile/engagement-requests": {
+     "menu": "My engagement requests",
+     "url": "/profile/engagement-requests",
+     "heading": "My engagement requests",
+     "buttons": [
+      "Sent on ↓",
+      "Status ↕"
+     ],
+     "fields": 9
+    },
+    "/profile/my-services": {
+     "menu": "My Services",
+     "url": "/profile/my-services",
+     "heading": "",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/logo-applications": {
+     "menu": "My form submissions",
+     "url": "/profile/logo-applications",
+     "heading": "My logo applications",
+     "buttons": [
+      "New application"
+     ],
+     "fields": 0
+    },
+    "/contact-us": {
+     "menu": "Raise a Query",
+     "url": "/contact-us",
+     "heading": "Office Address",
+     "buttons": [
+      "I'm not a robot",
+      "Submit"
+     ],
+     "fields": 11
+    }
+   },
+   "addPersonaOptions": [
+    "Startup Founder / Entrepreneur",
+    "Individual Investor",
+    "Mentor",
+    "Enabler",
+    "Explorer",
+    "Student",
+    "Continue"
+   ]
+  },
+  "dashboard_organisation": {
+   "account": "OI-1126-1000DC",
+   "sidebar": [
+    {
+     "text": "Applications 0",
+     "href": "/profile/applications"
+    },
+    {
+     "text": "Dashboard",
+     "href": "/profile/dashboard"
+    },
+    {
+     "text": "Worklist",
+     "href": "/profile/worklist"
+    },
+    {
+     "text": "My Applications",
+     "href": "/profile/applications"
+    },
+    {
+     "text": "My network",
+     "href": "/network/connections"
+    },
+    {
+     "text": "Services",
+     "href": "/profile/services"
+    },
+    {
+     "text": "My Documents",
+     "href": "/profile/my-documents"
+    },
+    {
+     "text": "My Programmes",
+     "href": "#"
+    },
+    {
+     "text": "Host a Programme",
+     "href": "#"
+    },
+    {
+     "text": "Service Catalogue",
+     "href": "/profile/service-catalogue"
+    },
+    {
+     "text": "My engagement requests",
+     "href": "/profile/engagement-requests"
+    },
+    {
+     "text": "My Services",
+     "href": "/profile/my-services"
+    },
+    {
+     "text": "Forms for me",
+     "href": "#"
+    },
+    {
+     "text": "My form submissions",
+     "href": "/profile/logo-applications"
+    },
+    {
+     "text": "Raise a Query",
+     "href": "/contact-us"
+    }
+   ],
+   "accountMenu": [
+    "Startup India Profile",
+    "Manage Personas",
+    "Manage Users",
+    "Change password",
+    "Account settings",
+    "Log out"
+   ],
+   "sidebarPages": {
+    "/profile/applications": {
+     "menu": "Applications 0",
+     "url": "/profile/applications",
+     "heading": "My Applications",
+     "buttons": [
+      "Filter by status"
+     ],
+     "fields": 1
+    },
+    "/profile/dashboard": {
+     "menu": "Dashboard",
+     "url": "/profile/dashboard",
+     "heading": "Hi QA Org Alpha 184516 Private Limited!",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/worklist": {
+     "menu": "Worklist",
+     "url": "/profile/worklist",
+     "heading": "Worklist",
+     "buttons": [
+      "Open",
+      "Completed"
+     ],
+     "fields": 3
+    },
+    "/network/connections": {
+     "menu": "My network",
+     "url": "/network/connections",
+     "heading": "My connections",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/services": {
+     "menu": "Services",
+     "url": "/profile/services",
+     "heading": "Government Schemes",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/my-documents": {
+     "menu": "My Documents",
+     "url": "/profile/my-documents",
+     "heading": "My Documents",
+     "buttons": [
+      "Upload",
+      "Filter documents",
+      "Download"
+     ],
+     "fields": 1
+    },
+    "/profile/service-catalogue": {
+     "menu": "Service Catalogue",
+     "url": "/profile/service-catalogue",
+     "heading": "Service Catalogue",
+     "buttons": [
+      "Startup offers",
+      "Service providers",
+      "Partner with Us",
+      "Clear filters"
+     ],
+     "fields": 7
+    },
+    "/profile/engagement-requests": {
+     "menu": "My engagement requests",
+     "url": "/profile/engagement-requests",
+     "heading": "My engagement requests",
+     "buttons": [
+      "Sent on ↓",
+      "Status ↕"
+     ],
+     "fields": 9
+    },
+    "/profile/my-services": {
+     "menu": "My Services",
+     "url": "/profile/my-services",
+     "heading": "",
+     "buttons": [],
+     "fields": 0
+    },
+    "/profile/logo-applications": {
+     "menu": "My form submissions",
+     "url": "/profile/logo-applications",
+     "heading": "My logo applications",
+     "buttons": [
+      "New application"
+     ],
+     "fields": 0
+    },
+    "/contact-us": {
+     "menu": "Raise a Query",
+     "url": "/contact-us",
+     "heading": "Office Address",
+     "buttons": [
+      "I'm not a robot",
+      "Submit"
+     ],
+     "fields": 11
+    }
+   },
+   "addPersonaOptions": [
+    "Traditional Businesses",
+    "Incubator",
+    "Accelerator",
+    "Corporates",
+    "Industry Association",
+    "Government Bodies Not available with your personas",
+    "Service Enabler",
+    "Institutional Investor",
+    "Academic Institution",
+    "Continue"
+   ]
+  }
+ }
+}
