@@ -2,8 +2,9 @@
 //   <out>/SCH_Load_Times.html  – open in a browser: per run, every step's load time as bars + table, run selector,
 //                                comparison of all runs
 //   <out>/SCH_Load_Times.xlsx  – all measurements + a per-step summary (live formulas)
-//   node tbo-testing/report-tools/build-load-times.js [--suite SCH] [--out "<folder>"]
-// Default folder: the project's "Scheme Management" folder.
+//   node tbo-testing/report-tools/build-load-times.js [--suite SCH] [--out "<folder>"] [--day YYYY-MM-DD] [--since <ISO time>]
+// Default folder: the project's "Scheme Management" folder. --day keeps the runs of one date (India time),
+// --since the measurements from that time on (one run) – used for the date and run folders.
 const fs = require('fs');
 const path = require('path');
 const ExcelJS = require('exceljs');
@@ -18,8 +19,13 @@ const SLOW = Number(process.env.STEP_SLOW_MS || 8000);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ist = (iso) => { const ms = Date.parse(iso); if (Number.isNaN(ms)) return String(iso); const s = new Date(ms + 330 * 60000).toISOString(); return `${s.slice(8, 10)}-${MONTHS[+s.slice(5, 7) - 1]}-${s.slice(0, 4)} ${s.slice(11, 19)}`; };
 
-const rows = fs.existsSync(SRC) ? fs.readFileSync(SRC, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((r) => r && String(r.suite).toUpperCase() === SUITE) : [];
-if (!rows.length) { console.log(`No ${SUITE} step timings yet (${path.relative(R.ROOT, SRC)}) – run the suite first.`); process.exit(0); }
+const DAY = arg('--day');
+const SINCE = arg('--since') ? Date.parse(arg('--since')) : NaN;
+const istDay = (iso) => new Date(Date.parse(iso) + 330 * 60000).toISOString().slice(0, 10);
+let rows = fs.existsSync(SRC) ? fs.readFileSync(SRC, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((r) => r && String(r.suite).toUpperCase() === SUITE) : [];
+if (DAY) { const keep = new Set(rows.filter((r) => istDay(r.at) === DAY).map((r) => r.run)); rows = rows.filter((r) => keep.has(r.run)); }
+if (!Number.isNaN(SINCE)) rows = rows.filter((r) => Date.parse(r.at) >= SINCE);
+if (!rows.length) { console.log(`No ${SUITE} step timings${DAY ? ' on ' + DAY : ''}${Number.isNaN(SINCE) ? '' : ' in this run'} (${path.relative(R.ROOT, SRC)}).`); process.exit(0); }
 const runs = [...new Set(rows.map((r) => r.run))].sort((a, b) => Date.parse(a) - Date.parse(b) || String(a).localeCompare(String(b)));
 fs.mkdirSync(OUT, { recursive: true });
 

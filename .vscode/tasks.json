@@ -351,6 +351,45 @@
         "clear": true,
         "showReuseMessage": false
       }
+    },
+    {
+      "label": "BHASKAR: Scheme Management – admin review (watch in the browser, load times)",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "schemeadmin",
+        "--watch"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "BHASKAR: Open today's Scheme Management folder",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "tbo-testing/run.js",
+        "schemetoday"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "showReuseMessage": false
+      }
     }
   ],
   "inputs": [

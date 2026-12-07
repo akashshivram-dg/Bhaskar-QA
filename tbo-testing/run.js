@@ -19,7 +19,8 @@ const SUITES = {
   tbo: { specs: ['tbo.spec.js', 'dashboard.spec.js', 'investor.spec.js'], what: 'first Traditional Business Owner suite + Individual Investor (TC_TBO_*, TC_INV_*)' },
   org: { specs: ['organisation.spec.js'], what: 'Organisation registration (TC_ORG_*, about 30 minutes)' },
   allpersonas: { specs: ['all-personas.spec.js'], what: 'one Individual user with all seven personas added one by one (TC_PSN_*)' },
-  scheme: { specs: ['scheme-80iac.spec.js'], what: 'Scheme Management: Services + Income Tax Exemption (80-IAC), 7 steps, load time per step (TC_SCH_*)' },
+  scheme: { specs: ['scheme-80iac.spec.js', 'scheme-80iac-review.spec.js'], what: 'Scheme Management: startup side (Services + 80-IAC, 7 steps) and admin review, load time per step (TC_SCH_*)' },
+  schemeadmin: { specs: ['scheme-80iac-review.spec.js'], what: 'Scheme Management admin review: Ops → Tax Exemptions → 80-IAC → screening → re-submission → documents → NRDC (TC_SCH_101+)' },
   // the main journey only: log-in → Services → 80-IAC → valid data in all 7 steps → Submit → status (about 10 minutes with --watch)
   schemejourney: { specs: ['scheme-80iac.spec.js'], what: 'Scheme Management main journey only: log-in → Services → 80-IAC → 7 steps → Submit → status (no error checks)',
     grep: ['001', '002', '003', '004', '013', '014', '015', '026', '035', '048', '055', '060', '067', '072', '075', '076', '077', '078', '079', '080'].map((n) => `TC_SCH_${n}`).join('|') },
@@ -46,6 +47,7 @@ BHASKAR SIT – test commands (type them in the VS Code terminal, in the project
   .\\bhaskar scheme              ${SUITES.scheme.what}
   .\\bhaskar scheme --watch      the same in a visible browser – the load time of every step shows at the bottom left
   .\\bhaskar schemejourney --watch   only the main journey (log-in → 7 steps → Submit → status), visible, about 10 minutes
+  .\\bhaskar schemeadmin --watch     ${SUITES.schemeadmin.what}
   .\\bhaskar all                 ${SUITES.all.what}
   .\\bhaskar test TC_E2E_LOG_001 TC_E2E_REG_028    only these test cases (any suite)
 
@@ -57,6 +59,7 @@ BHASKAR SIT – test commands (type them in the VS Code terminal, in the project
   .\\bhaskar folder 2026-11-30   open the report folder of another date
   .\\bhaskar open                open the browser report (all dates, filters, screenshots)
   .\\bhaskar schemefolder        open the "Scheme Management" folder (test cases, bug sheet, bug document, load times)
+  .\\bhaskar schemetoday         open today's date folder in "Scheme Management" (add a date: .\\bhaskar schemetoday 2026-12-06)
   .\\bhaskar loadtimes           open the load-time report of the Scheme Management runs in the browser
   .\\bhaskar reports             rebuild all reports (deliverables folder and today's folder)
   .\\bhaskar help                show this list
@@ -88,6 +91,14 @@ function main(argv) {
     console.log(`Opening ${path.relative(ROOT, dir)}`); openPath(dir); return 0;
   }
   if (c === 'schemefolder') { fs.mkdirSync(SCHEME_DIR, { recursive: true }); console.log(`Opening ${path.relative(ROOT, SCHEME_DIR)}`); openPath(SCHEME_DIR); return 0; }
+  if (c === 'schemetoday') {
+    const dir = path.join(SCHEME_DIR, rest[0] && /^\d{4}-\d{2}-\d{2}$/.test(rest[0]) ? rest[0] : today());
+    if (!fs.existsSync(dir)) {
+      const have = fs.existsSync(SCHEME_DIR) ? fs.readdirSync(SCHEME_DIR).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort() : [];
+      console.log(`No Scheme Management reports for ${path.basename(dir)} yet.${have.length ? `\nDate folders: ${have.join(', ')}` : ''}`); return 1;
+    }
+    console.log(`Opening ${path.relative(ROOT, dir)}`); openPath(dir); return 0;
+  }
   if (c === 'loadtimes') {
     const f = path.join(SCHEME_DIR, 'SCH_Load_Times.html');
     if (!fs.existsSync(f)) { console.log('No load-time report yet – run .\\bhaskar scheme first.'); return 1; }

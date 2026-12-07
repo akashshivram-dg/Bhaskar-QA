@@ -116,7 +116,34 @@ function saveDayReports(key, lines = []) {
     '  runs\\ – every run on its own: its test cases, bug sheet, bug document and Run_Summary.txt',
   ];
   fs.writeFileSync(path.join(dayDir, `Summary_${dayLabel(key)}.txt`), text.join('\r\n') + '\r\n');
+  // suites with their own project folder (e.g. "Scheme Management") also get a date folder there
+  for (const m of suites.filter((x) => MODULE_FOLDERS[x])) moduleDayReports(m, key, rows.filter((t) => suiteOf(t.id) === m), lines);
   return { dayDir, lines, tally: s, files };
+}
+
+const LOAD_TIMES = path.join(__dirname, 'build-load-times.js');
+// <module folder>\<YYYY-MM-DD>\ : that day's test cases, bug sheet, bug document, evidence, load times, screenshots
+function moduleDayReports(m, key, rows, lines) {
+  const dir = path.join(MODULE_FOLDERS[m], key);
+  fs.mkdirSync(path.join(dir, 'screenshots'), { recursive: true });
+  build(['--module', m, '--since', new Date(dayStart(key)).toISOString(), '--out', dir, '--only', 'testcases,bugs,bugdoc,evidence', '--tag', dayLabel(key)], `${m} folder (day)`, lines);
+  const t = node([LOAD_TIMES, '--suite', m, '--out', dir, '--day', key]);
+  if (!t.ok) lines.push(`  ${m} load-time report (day): build failed`);
+  let copied = 0;
+  for (const r of rows) {
+    const src = r.screenshot && path.join(D.RES, r.screenshot);
+    if (src && fs.existsSync(src)) { fs.copyFileSync(src, path.join(dir, 'screenshots', path.basename(src))); copied++; }
+  }
+  const s = tally(rows);
+  fs.writeFileSync(path.join(dir, `Summary_${dayLabel(key)}.txt`), [
+    `BHASKAR SIT – ${path.basename(MODULE_FOLDERS[m])} – ${dayLabel(key)} (India time)`, `Updated: ${istText(Date.now())}`, '',
+    `Test cases executed on this day (last run of each): ${s.text}${sevText(s.bugs)}`, '', 'By page:', ...byPage(rows), '', ...bugLines(s.bugs), '',
+    'Files in this folder:',
+    `  ${m}_Test_Cases_${dayLabel(key)}.xlsx – test cases (26 columns + Summary)`, `  ${m}_Bug_Report_${dayLabel(key)}.xlsx – bug sheet`,
+    `  ${m}_Bug_Report_${dayLabel(key)}.docx – bug document with red-boxed screenshots`, `  ${m}_Test_Evidence_${dayLabel(key)}.docx – every test case with its screenshot`,
+    `  ${m}_Load_Times.html / .xlsx – load time of every step on this day`, `  screenshots\\ – ${copied} screenshot(s)`, '  runs\\ – every run of this day on its own',
+  ].join('\r\n') + '\r\n');
+  return dir;
 }
 
 /**
@@ -195,13 +222,19 @@ function saveRunReports(o) {
     lines.push(...notes(r.out).map((l) => `  ${l}`));
     lines.push(`Deliverables refreshed: ${suites.map((m) => `${m}_*`).join(', ')}, Execution_Report_Datewise.xlsx, Execution_Report.html, All_Test_Cases.xlsx`);
   }
-  // 6. suites with their own project folder get all their documents there as well (e.g. "Scheme Management")
+  // 6. suites with their own project folder (e.g. "Scheme Management"): the latest documents at the top of the folder,
+  //    the date folder (built in step 4) and a folder for this run: <folder>\<YYYY-MM-DD>\runs\<HH-MM-SS>\
   for (const m of suites.filter((x) => MODULE_FOLDERS[x])) {
     const dir = MODULE_FOLDERS[m];
     build(['--module', m, '--out', dir], `${m} folder`, lines);
-    const t = node([path.join(__dirname, 'build-load-times.js'), '--suite', m, '--out', dir]);
+    const t = node([LOAD_TIMES, '--suite', m, '--out', dir]);
     if (!t.ok) lines.push(`  ${m} load-time report: build failed`);
-    lines.push(`${path.basename(dir)} folder updated: ${m}_Test_Cases.xlsx, ${m}_Bug_Report.xlsx / .docx, ${m}_Test_Evidence.docx, ${m}_Load_Times.html / .xlsx – ${rel(dir)}\\`);
+    const mRun = path.join(dir, key, 'runs', istIso(o.since).slice(11, 19).replace(/:/g, '-'));
+    fs.mkdirSync(mRun, { recursive: true });
+    build(['--module', m, '--since', new Date(o.since).toISOString(), '--out', mRun, '--only', 'testcases,bugs,bugdoc'], `${m} folder (run)`, lines);
+    node([LOAD_TIMES, '--suite', m, '--out', mRun, '--since', new Date(o.since).toISOString()]);
+    fs.writeFileSync(path.join(mRun, 'Run_Summary.txt'), summary.join('\r\n').replace(/Screenshots of this run: .*$/m, `Screenshots of this run: ..\\..\\screenshots\\`) + '\r\n');
+    lines.push(`${path.basename(dir)} folder updated: ${rel(path.join(dir, key))}\\ (this run: runs\\${path.basename(mRun)}\\) and the latest files at the top of ${rel(dir)}\\`);
   }
   return { dir: dayDir, runDir, lines, rows: s.n, bugs: s.bugs.length };
 }

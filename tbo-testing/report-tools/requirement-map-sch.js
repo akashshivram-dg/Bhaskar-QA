@@ -74,4 +74,75 @@ Object.assign(map, {
   TC_SCH_088: { j: 'UJ-IDR-04 / J-IDR-028', rfp: 'RFP §8.6.3 (F8.6.3-12)', srs: 'RTM-0191 · BRD BR-04-05, BR-04-02', dec: NONE, note: 'UJ-IDR-04 main flow step 4: status search "by: Application reference number". The 80-IAC application carries the same reference as the startup\'s recognition application (P041226000010 and P041226000009), so the two cannot be told apart.' },
 });
 
+// ------------------------------------------------------------------ Admin review of the 80-IAC application (TC_SCH_101 onwards,
+// tests/scheme-80iac-review.spec.js). The IDR R1 BRD has no 80-IAC admin journey; the nearest journeys are UJ-IDR-18 (DPIIT
+// review of recognition applications), UJ-IDR-36 (dashboards, reports, exports, audit), UJ-IDR-23 (admin sign-in) and
+// UJ-IDR-20 (cancellation). They are cited as "related"; expected results come from the SIT screens.
+const N_ADM = 'The IDR R1 BRD has no 80-IAC admin review (Scheme Management release). Nearest journey: UJ-IDR-18 (DPIIT review of recognition applications – tabbed queue with counts, filters, search, Download (Excel); record with Application, Documents, Checks and History tabs; decisions with reasons; reassignment). Expected results come from the SIT screens.';
+const J_ADM = `${NOT} (80-IAC admin review) · related UJ-IDR-18 / J-IDR-045, J-IDR-050`;
+const adm = (o = {}) => ({ j: J_ADM, rfp: 'RFP §8.6.3, p.75 (area of the recognition review)', srs: `${NOT} · related RTM-0187, RTM-0196 · BRD BR-18-01`, dec: NONE, note: N_ADM, ...o });
+const admLogin = (o = {}) => ({ j: 'UJ-IDR-23 / J-IDR-030 (admin sign-in)', rfp: 'RFP §8.15.1 req 2, p.103', srs: 'Form IDR-F065 Admin sign in · RTM-0128 · BRD BR-23-01', dec: 'DEC-IDR-070 (one active session, BR-05-09)', ...o });
+const admQueue = (o = {}) => adm({ srs: `${NOT} · related Form IDR-F095 Recognition list search · RTM-0187, RTM-0196 · BRD BR-18-01`, ...o });
+const admExport = (o = {}) => adm({ j: `${J_ADM}; UJ-IDR-36 / J-IDR-053`, rfp: 'RFP §8.6.3, p.75; RFP §8.8.14 (UJ-IDR-36: SIH exports rebuilt as reports)', srs: `${NOT} · related RTM-0196, RTM-0683 · BRD BR-18-11 (downloads show only role-permitted columns)`, ...o });
+const admDash = (o = {}) => adm({ j: `${NOT} (80-IAC dashboard) · related UJ-IDR-36 / J-IDR-051, J-IDR-053`, srs: `${NOT} · related RTM-0837, RTM-0114, RTM-0196`, note: `${N_ADM} UJ-IDR-36 note: "Recognition/logo/80-IAC/schemes tile links to [DAT] reports"; RTM-0837 asks for applications by status, daily counts and summary downloads.`, ...o });
+const admReports = (o = {}) => adm({ j: `${NOT} (80-IAC reports) · related UJ-IDR-36 / J-IDR-053`, rfp: 'RFP §8.8.14 (UJ-IDR-36 note)', srs: `${NOT} · related RTM-0196, RTM-0683 · BRD BR-36-03`, ...o });
+const admRecord = (o = {}) => adm({ j: `${NOT} (80-IAC application record) · related UJ-IDR-18 / J-IDR-045 (record tabs Application, Documents, Checks, History)`, rfp: 'RFP §8.6.3, p.75; RFP §8.15.7 req 1, p.106 (audit)', srs: `${NOT} · related RTM-0187, RTM-0660 · BRD BR-18-12 (decisions audited)`, ...o });
+const admScreen = (o = {}) => adm({ j: `${NOT} (80-IAC screening) · related UJ-IDR-18 / J-IDR-045 (decision with reasons)`, srs: `${NOT} · related Form IDR-F087 Recognition decision · RTM-0187, RTM-0691 · BRD BR-18-07 (reasons required)`, dec: 'DEC-IDR-132 (Incomplete never auto-rejected; 45-day rule belongs to 80-IAC)', ...o });
+const admAgency = (o = {}) => adm({ j: `${NOT} (80-IAC technical agency) · related UJ-IDR-23 (NRDC / TIFAC departments)`, srs: `${NOT} · related IDR-OP-183 (NRDC and TIFAC technical comments on 80-IAC)`, dec: 'DEC-IDR-088 (NRDC and TIFAC departments; Technical Agency Admin and Technical Evaluator roles)', note: `${N_ADM} IDR-OP-183 asks whether NRDC and TIFAC still give technical comments on 80-IAC applications; DEC-IDR-088 creates both departments with Technical Agency Admin and Technical Evaluator roles, inactive until confirmed.`, ...o });
+const stStatus = (o = {}) => ({ j: `${NOT} (80-IAC status and re-submission) · related ${J15} (track status, fix and resubmit)`, rfp: RFP_TRACK, srs: 'RTM-0182 · BRD BR-15-01', dec: 'DEC-IDR-132 (Incomplete never auto-rejected)', note: N_IAC, ...o });
+
+Object.assign(map, {
+  // ---------------------------------------------------------------- admin log-in and access
+  TC_SCH_101: admLogin(),
+  TC_SCH_102: admLogin({ srs: 'Forms IDR-F065 Admin sign in, IDR-F066 Admin OTP · RTM-0128 · BRD BR-23-01, BR-SF04-11', note: 'UJ-IDR-23 main flow step 4: "Admin sign-in: official e-mail, password, captcha, Sign in; then 6-digit OTP to mobile and e-mail"; BR-23-01 MFA always on (OTP 5 minutes); BR-SF04-11 admin two-factor cannot be switched off; RTM-0128 admins sign in with password and second factor. On SIT the super admin signs in with e-mail and password only – no captcha, no OTP.' }),
+  TC_SCH_103: admLogin({ srs: 'RTM-0128 · BRD BR-23-01', dec: NONE }),
+  TC_SCH_104: adm({ note: `${N_ADM} UJ-IDR-18 entry for recognition: Operations > Startup Recognition > "Applications"; on SIT the 80-IAC queue is Ops > Tax Exemptions > "80-IAC tax exemption".` }),
+  TC_SCH_105: adm({ note: `${N_ADM} SIT's Tax Exemptions menu also lists SIH reference entries (80-IAC timers and data sharing, 80-IAC landing, Assign reviewers or technical agency, Recommendation and scorecard, IMB meeting and decision) that open "This screen is not built yet."` }),
+  // ---------------------------------------------------------------- Applications tab
+  TC_SCH_106: admQueue(), TC_SCH_107: admQueue(), TC_SCH_108: admQueue({ note: `${N_ADM} The BRD does not ask for column sorting; UJ-IDR-36 audit search is "newest first".` }),
+  TC_SCH_109: admQueue(), TC_SCH_110: admQueue(), TC_SCH_111: admQueue(), TC_SCH_112: admQueue({ srs: `${NOT} · related Form IDR-F095 · RTM-0187 · BRD BR-18-11 (contact data and PAN need permission)` }),
+  TC_SCH_113: admQueue(), TC_SCH_114: admQueue(), TC_SCH_115: admQueue(), TC_SCH_116: admQueue(), TC_SCH_117: admQueue(), TC_SCH_118: admQueue({ srs: `${NOT} · related Form IDR-F095 · RTM-0187, RTM-0837 · BRD BR-18-01` }),
+  TC_SCH_119: admQueue(), TC_SCH_120: admQueue(), TC_SCH_121: admQueue(), TC_SCH_122: admQueue(), TC_SCH_123: admQueue(),
+  TC_SCH_124: admExport(), TC_SCH_125: admExport(), TC_SCH_126: admExport(),
+  TC_SCH_127: adm({ srs: `${NOT} · related Form IDR-F096 Recognition bulk action`, dec: 'DEC-IDR-073 (bulk approve and archive not in R1)', note: `${N_ADM} UJ-IDR-18: bulk approve and archive are not in R1 (DEC-IDR-073) – the BRD lists form IDR-F096 although bulk action is not in R1. SIT offers one bulk action, "Assign to technical agency"; it is never applied by this suite.` }),
+  TC_SCH_128: adm({ srs: `${NOT} · related Form IDR-F096 Recognition bulk action`, dec: 'DEC-IDR-073 (bulk approve and archive not in R1)' }),
+  TC_SCH_129: { j: 'UJ-IDR-04 / J-IDR-028 (status search by application reference) · 80-IAC admin queue (Not in BRD)', rfp: 'RFP §8.6.3 (F8.6.3-12)', srs: 'RTM-0191 · BRD BR-04-05', dec: NONE, note: 'Same cause as TC_SCH_088: the 80-IAC application takes the startup\'s recognition reference, so a startup\'s 80-IAC applications share one number (BNC MOTORS: a cancelled and a new application, both P031226000001).' },
+  // ---------------------------------------------------------------- Dashboard, Reassign, Certificate cancellation, Reports
+  TC_SCH_130: admDash(), TC_SCH_131: admDash(), TC_SCH_132: admDash(), TC_SCH_133: admDash({ srs: `${NOT} · related RTM-0837 (summary downloads), RTM-0196` }),
+  TC_SCH_134: adm({ j: `${NOT} (80-IAC reassign) · related UJ-IDR-18 / J-IDR-048, J-IDR-091`, srs: `${NOT} · related Form IDR-F093 Reassign applications · RTM-0165 · BRD BR-18-12`, dec: 'DEC-IDR-115 (deactivation never waits)' }),
+  TC_SCH_135: adm({ j: `${NOT} (80-IAC reassign) · related UJ-IDR-18 / J-IDR-048, J-IDR-091`, srs: `${NOT} · related Form IDR-F093 Reassign applications · RTM-0165 · BRD BR-18-12`, dec: 'DEC-IDR-115 (deactivation never waits)' }),
+  TC_SCH_136: adm({ j: `${NOT} (80-IAC certificate cancellation) · related UJ-IDR-20`, srs: `${NOT} · related RTM-0843 · BRD BR-20-08, BR-16-05`, dec: 'DEC-IDR-072 (cancellation cascades to 80-IAC certificates)' }),
+  TC_SCH_137: adm({ j: `${NOT} (80-IAC certificate cancellation) · related UJ-IDR-20`, srs: `${NOT} · related RTM-0843 · BRD BR-20-08`, dec: 'DEC-IDR-072' }),
+  TC_SCH_138: adm({ j: `${NOT} (80-IAC certificate cancellation) · related UJ-IDR-20`, srs: `${NOT} · related RTM-0843 · BRD BR-20-08, BR-16-05`, dec: 'DEC-IDR-072' }),
+  TC_SCH_139: admReports(), TC_SCH_140: admReports(), TC_SCH_141: admReports(), TC_SCH_142: admReports(), TC_SCH_143: admReports(),
+  // ---------------------------------------------------------------- Kaveri's record
+  TC_SCH_144: admRecord({ srs: `${NOT} · related RTM-0187 · BRD BR-18-11 (contact data and PAN need permission)` }), TC_SCH_145: admRecord(), TC_SCH_146: admRecord(), TC_SCH_147: admRecord(),
+  TC_SCH_148: admRecord(), TC_SCH_149: admRecord(), TC_SCH_150: admRecord({ srs: `${NOT} · related RTM-0660, RTM-0662 · BRD BR-18-12, BR-36-05 (audit entries cannot be edited)` }),
+  // ---------------------------------------------------------------- screening
+  TC_SCH_151: admScreen({ j: `${NOT} (80-IAC screening and technical agency) · related UJ-IDR-18 / J-IDR-045`, note: `${N_ADM} The agency (NRDC / TIFAC – IDR-OP-183, DEC-IDR-088) is assigned only after the documents are verified.` }),
+  TC_SCH_152: admScreen(), TC_SCH_153: admScreen(), TC_SCH_154: admScreen(), TC_SCH_155: admScreen(), TC_SCH_156: admScreen(),
+  TC_SCH_157: admScreen({ note: `${N_ADM} BR-18-07 asks for at least one reason plus remarks for Reject and Mark Incomplete of a recognition application; SIT's 80-IAC "Archive" removes a submitted application from the startup's page without a reason or a confirmation – BA to confirm the rule for 80-IAC.` }),
+  TC_SCH_158: admScreen(),
+  TC_SCH_159: admScreen({ srs: `${NOT} · related Form IDR-F087 · RTM-0164 (80-IAC 45-day rule), RTM-0691 (incomplete reasons master) · BRD BR-18-07` }),
+  TC_SCH_160: admScreen({ srs: `${NOT} · related RTM-0187, RTM-0660 · BRD BR-18-07, BR-18-12` }),
+  TC_SCH_161: admScreen(),
+  // ---------------------------------------------------------------- startup: log-in, access, status and re-submission
+  TC_SCH_162: login('RTM-0137, RTM-0697 · BRD BR-05-01, BR-05-02, BR-05-11'),
+  TC_SCH_163: login('RTM-0697 · BRD BR-05-01', { dec: NONE, note: 'https://auth-sit.bhaskardev.in/ (given as the startup\'s log-in address) opens the Keycloak master-realm administration console sign-in ("Sign in to Keycloak", client security-admin-console), not the BHASKAR log-in of form IDR-F003; the Keycloak account consoles of the bhaskar and bhaskar-admin realms also answer 200. RFP §8.15.1 (security policy) – hardening to be confirmed for UAT / production.' }),
+  TC_SCH_164: admLogin({ j: 'UJ-IDR-23 / J-IDR-030 (admin portal) · UJ-IDR-05 / J-IDR-002 (participant log-in)', srs: 'RTM-0128, RTM-0697 · BRD BR-23-01', dec: NONE }),
+  TC_SCH_165: svc({ srs: `${SRS_HOME} · RTM-0018 · BRD BR-09-06` }),
+  TC_SCH_166: stStatus(), TC_SCH_167: stStatus(), TC_SCH_168: stStatus(), TC_SCH_169: stStatus(), TC_SCH_170: stStatus(),
+  TC_SCH_171: stStatus({ srs: `RTM-0182 · BRD BR-15-01 · related RTM-0164 (80-IAC 45-day rule)`, note: `${N_IAC} UJ-IDR-18 step 7 (recognition): corrected applications return as Resubmitted; on SIT the 80-IAC application returns as "Submitted (Edited)".` }),
+  TC_SCH_172: stStatus(), TC_SCH_173: stStatus({ srs: 'RTM-0182 · BRD BR-15-01 · related BR-14-07 (no new application while one is in progress – recognition)' }),
+  TC_SCH_174: stStatus({ note: `${N_IAC} UJ-IDR-15 lists the status history with dates; after a re-submission the confirmation and the application page show the first submission date (06 Dec 2026) instead of the re-submission date (07 Dec 2026).` }),
+  // ---------------------------------------------------------------- admin after the re-submission: verification and NRDC
+  TC_SCH_175: admScreen({ srs: `${NOT} · related RTM-0187 · BRD BR-18-01`, note: `${N_ADM} UJ-IDR-18 step 3 has a "Resubmitted" tab for recognition; SIT's 80-IAC queue shows "Submitted (Edited)" and its "Response received" filter does not include a re-submission.` }),
+  TC_SCH_176: admScreen({ srs: `${NOT} · related RTM-0187`, note: `${N_ADM} UJ-IDR-18 step 7: "Incomplete or Reject sends reasons; corrected applications return as Resubmitted with a compare view" (recognition). SIT's 80-IAC record shows only the current values – BA to confirm a compare view for 80-IAC.` }),
+  TC_SCH_177: admRecord({ note: `${N_ADM} UJ-IDR-18 step 5: record tab Documents (EntityLocker "Verified" flag) for recognition; SIT's 80-IAC "Verify documents" covers all documents at once.` }),
+  TC_SCH_178: admScreen({ srs: `${NOT} · related RTM-0187, RTM-0660 · BRD BR-18-12 (decisions audited)` }),
+  TC_SCH_179: admAgency(), TC_SCH_180: admAgency(), TC_SCH_181: admAgency(), TC_SCH_182: admAgency(), TC_SCH_183: admAgency({ srs: `${NOT} · related IDR-OP-183 · RTM-0837 (dashboard by status)` }),
+  TC_SCH_184: admAgency({ srs: `${NOT} · related IDR-OP-183 · RTM-0660 · BRD BR-18-12 (decisions audited)` }), TC_SCH_185: admAgency(),
+  TC_SCH_186: stStatus({ note: `${N_IAC} After the NRDC assignment the startup's status history shows "Under technical evaluation – NRDC; cut-off <date>" – the BRD does not say whether the agency and its cut-off date are meant for the startup (BA to confirm).` }),
+});
+
 module.exports = map;

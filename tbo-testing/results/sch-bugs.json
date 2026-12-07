@@ -169,5 +169,91 @@
   ],
   "testUser": "OI-1226-0001HW / log-in e-mail in .env (SCHEME_USER)",
   "remarks": "BRD-versus-SIT difference: BA to confirm the idle time-out (BR-05-10 default 30 minutes) and whether the open step should be saved as a draft before the automatic log-out."
+ },
+ "TC_SCH_102": {
+  "bugTitle": "Admin portal log-in has no second factor and no captcha: the super admin is signed in with e-mail and password only",
+  "severity": "Major",
+  "bugDescription": "The admin portal log-in (Keycloak realm bhaskar-admin, page \"Login To BHASKAR Admin Portal\") shows only Email ID and Password – no captcha – and \"Log In\" opens the 80-IAC queue at once; no OTP page follows (the participant realm does ask for an OTP). The BRD makes multi-factor log-in mandatory for every admin: UJ-IDR-23 main flow step 4 \"Admin sign-in: official e-mail, password, captcha, Sign in; then 6-digit OTP to mobile and e-mail\", BR-23-01 \"MFA always on\", BR-SF04-11 \"admin two-factor cannot be switched off\", RTM-0128 \"Admins sign in with password and second factor\". The super admin can decide every startup's application and export PAN, e-mail and mobile of all applicants, so a leaked password alone gives full access. If the second factor is switched off on SIT on purpose, this must be confirmed and checked again on UAT / production.",
+  "impact": "All admin users (super admin, 80-IAC reviewers, agency admins) are protected by a password only; the SIT super admin account is shared, which makes a leaked password more likely. Personal data exports and irreversible decisions are open to anyone with the password.",
+  "reproSteps": [
+   "Open a new private browser window (no session)",
+   "Open https://sit.bhaskardev.in/admin/operations/tax-exemptions?tab=queue",
+   "Observe: the admin log-in page \"Login To BHASKAR Admin Portal\" asks only for Email ID and Password – no captcha",
+   "Enter the super admin e-mail ID and password and click \"Log In\"",
+   "Observe: the \"80-IAC tax exemption\" list opens immediately – no OTP page, no second factor"
+  ],
+  "testUser": "Super admin / SIT Super Admin (log-in e-mail in .env SCHEME_ADMIN_USER)"
+ },
+ "TC_SCH_105": {
+  "bugTitle": "Ops → Tax Exemptions menu: 5 of 7 entries open \"No Record found. This screen is not built yet.\"; 4 of them share one address",
+  "severity": "Minor",
+  "bugDescription": "Ops → Tax Exemptions lists seven entries. \"80-IAC tax exemption\" and \"Certificate cancellation\" work. The other five – \"80-IAC timers and data sharing (system)\", \"80-IAC landing: my counts (total and per status, or assigned / pending / done)\", \"Assign reviewers or technical agency\", \"Recommendation and scorecard\" and \"IMB meeting and decision\" – open pages under /admin/sih/operations/tax-exemptions-from-the-sih-reference-to-be-rede… that show only \"No Record found. This screen is not built yet.\" The last four point to the same address, so all four are highlighted together as the current page, and the breadcrumb text overlaps (\"Tax Exemption80-IAC landing…\"). The functions behind these names (agency assignment, scorecard, recommendations, IMB) exist inside the application record, not on these pages.",
+  "impact": "Officers who look for \"Assign reviewers or technical agency\" or \"IMB meeting and decision\" in the menu reach an empty page and may conclude the function is missing; the menu promises screens that do not exist.",
+  "reproSteps": [
+   "Log in to the admin portal as super admin",
+   "Click \"Ops\" in the left bar, then \"Tax Exemptions\"",
+   "Click \"Assign reviewers or technical agency\"",
+   "Observe: \"Tax Exemptions – No Record found. This screen is not built yet.\"; the four entries \"80-IAC landing…\", \"Assign reviewers or technical agency\", \"Recommendation and scorecard\" and \"IMB meeting and decision\" are all highlighted (same address)",
+   "Click \"80-IAC timers and data sharing (system)\": the same \"This screen is not built yet.\" message"
+  ],
+  "testUser": "Super admin / SIT Super Admin (log-in e-mail in .env SCHEME_ADMIN_USER)"
+ },
+ "TC_SCH_129": {
+  "duplicateOf": "TC_SCH_088",
+  "remarks": "Admin side of the same cause: BNC MOTORS PRIVATE LIMITED has two 80-IAC applications – Cancelled (applied 03 Dec 2026) and Submitted (applied 04 Dec 2026) – both with reference P031226000001; the queue search for that reference lists both rows."
+ },
+ "TC_SCH_157": {
+  "bugTitle": "Screening \"Archive\" removes a submitted 80-IAC application with one click – no confirmation and no reason for the startup",
+  "severity": "Minor",
+  "bugDescription": "In the application record, Screening → \"Archive\" shows only the note \"Archived applications leave the startup's page; it can apply again.\" There is no reason field and no confirmation: \"Submit\" sends POST /admin/api/v1/scm/admin/80iac/applications/{id}/screening {\"action\":\"ARCHIVE\",\"expectedStatus\":\"SUBMITTED\"} at once. \"Incomplete\" requires at least one reason and \"Reject\" a 2–500 character reason that the startup sees, but Archive – which takes the application off the startup's page – records nothing for the startup. In the test the request was blocked, so nothing was archived. BRD BR-18-07 (recognition) asks for reasons plus remarks for negative decisions.",
+  "impact": "A mis-click (wrong radio button + Submit) archives a startup's submitted application without warning; the startup loses the application from its page and is not told why; the audit row has no reason.",
+  "reproSteps": [
+   "Log in to the admin portal as super admin and open https://sit.bhaskardev.in/admin/operations/tax-exemptions?tab=queue",
+   "Open a Submitted 80-IAC application that may be archived (on SIT use a dedicated test application only)",
+   "In \"Screening\" choose \"Archive\"",
+   "Observe: no reason field appears – only the note \"Archived applications leave the startup's page; it can apply again.\"",
+   "Click \"Submit\": the archive request is sent immediately, without any \"Are you sure?\" step (in the test run the request was blocked)"
+  ],
+  "testUser": "Super admin / SIT Super Admin (log-in e-mail in .env SCHEME_ADMIN_USER)"
+ },
+ "TC_SCH_163": {
+  "bugTitle": "auth-sit.bhaskardev.in (given as the log-in address) opens the Keycloak master-realm administration console sign-in, not the BHASKAR log-in",
+  "severity": "Major",
+  "bugDescription": "Opening https://auth-sit.bhaskardev.in/ in a new browser redirects to /realms/master/protocol/openid-connect/auth?client_id=security-admin-console – the Keycloak \"Sign in to your account\" page of the MASTER realm (Username or email, Password, Sign In), i.e. the sign-in of the identity server's administration console that controls every realm, user and key. https://auth-sit.bhaskardev.in/admin/master/console/ answers 200, and the account consoles /realms/bhaskar/account and /realms/bhaskar-admin/account answer 200 as well. The same host serves the participant and admin log-ins of BHASKAR. Nothing was typed on the page. The startup logged in the normal way (Home → Login / Register).",
+  "impact": "The identity server's administration console is exposed to the internet (brute-force / credential-stuffing target for the master realm). Users who bookmark the log-in host land on a non-BHASKAR sign-in page and cannot log in from it. Must be closed at least for UAT / production (security hardening).",
+  "reproSteps": [
+   "Open a new private browser window",
+   "Open https://auth-sit.bhaskardev.in/",
+   "Observe: redirect to …/realms/master/protocol/openid-connect/auth?client_id=security-admin-console – \"Sign in to Keycloak / Sign in to your account\" (do not type anything)",
+   "Open https://auth-sit.bhaskardev.in/admin/master/console/ – the Keycloak administration console loads (HTTP 200)"
+  ],
+  "testUser": "No session (new browser)"
+ },
+ "TC_SCH_174": {
+  "bugTitle": "After re-submitting a corrected 80-IAC application the startup is told \"submitted on 06 Dec 2026\" (first submission) instead of the re-submission date 07 Dec 2026",
+  "severity": "Minor",
+  "bugDescription": "Kaveri Robotics re-submitted its corrected application P041226000009 on 07 Dec 2026. The confirmation reads \"Thank you. Your corrected 80-IAC application has been resubmitted. Reference number P041226000009. Submitted on 06 Dec 2026. DPIIT will review it…\" and /recognition-apply/80-iac/apply reads \"Your 80-IAC application P041226000009 was submitted on 06 Dec 2026 and is with DPIIT. Status: submitted.\" – while the status history records \"07 Dec 2026 · Submitted · Submitted (Edited)\". Right after the re-submission the startup is given the date of the first submission; the page also says \"Status: submitted.\" while the status shown elsewhere is \"Submitted (Edited)\".",
+  "impact": "Startups and the helpdesk get a wrong date for the latest submission of the application; confusing when they follow up on the review.",
+  "reproSteps": [
+   "Log in as the startup whose 80-IAC application was returned Incomplete (here OI-1226-0001HW, OTP 448844)",
+   "Services → Income Tax Exemption (80-IAC) → \"Correct and resubmit\" → \"Edit\"",
+   "Change \"Field of innovation\", click \"Save and continue\"; open \"Signature and self-certification\", tick the self-certification and click \"Resubmit\"",
+   "Observe the confirmation: \"Submitted on 06 Dec 2026\" although today is 07 Dec 2026",
+   "Open https://sit.bhaskardev.in/recognition-apply/80-iac/apply – \"was submitted on 06 Dec 2026 … Status: submitted.\"; the status page history shows \"07 Dec 2026 Submitted (Edited)\""
+  ],
+  "testUser": "Startup / OI-1226-0001HW (Kaveri Robotics Private Limited)"
+ },
+ "TC_SCH_176": {
+  "bugTitle": "Re-submitted (\"Edited\") 80-IAC application has no compare view – the officer cannot see what the startup changed",
+  "severity": "Minor",
+  "bugDescription": "After DPIIT returned P041226000009 Incomplete (reason \"Field of innovation\") and the startup changed the Field of innovation and re-submitted, the admin record shows the heading \"… · Submitted (Edited)\" and only the current values. There is no compare view, no \"changed\" marker and no list of changed fields; the earlier Field of innovation is not visible anywhere, and the audit row \"Startup · Submitted (Edited) · Incomplete → Submitted\" carries no details. The officer has to re-read the whole application and cannot check whether the correction answers the reasons. For recognition the BRD asks for exactly this: UJ-IDR-18 step 7 \"corrected applications return as Resubmitted with a compare view\".",
+  "impact": "Screening of corrected applications is slow and error-prone; an application whose correction did not address the reasons can be verified by mistake.",
+  "reproSteps": [
+   "Admin: return a Submitted 80-IAC application as \"Incomplete\" with the reason \"Field of innovation\"",
+   "Startup: correct the Field of innovation and click \"Resubmit\"",
+   "Admin: open https://sit.bhaskardev.in/admin/operations/tax-exemptions?tab=queue and click \"Open\" on the application (status \"Submitted (Edited)\")",
+   "Observe: the Application section shows only the new Field of innovation; no compare view, no old value, no changed-field marker"
+  ],
+  "testUser": "Super admin / SIT Super Admin (log-in e-mail in .env SCHEME_ADMIN_USER)"
  }
 }

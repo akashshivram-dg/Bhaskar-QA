@@ -64,3 +64,7 @@ Project_Testing/test-results/
 !Project_Testing/Test_Data/fixtures/*.pdf
 !Project_Testing/Test_Data/fixtures/*.png
 !Project_Testing/.env.example
+
+# Scheme Management: generated reports and date folders (rebuilt after every run) – only the README is kept in git
+Scheme Management/*
+!Scheme Management/README.md
